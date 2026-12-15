@@ -136,6 +136,11 @@ function showAbout() {
 }
 
 function openHelp() {
+  // 优先在软件窗口内打开「使用说明」弹窗；窗口不可用时才回退系统默认程序
+  if (win && win.webContents && !win.webContents.isDestroyed()) {
+    win.webContents.send('dc-menu', 'open-help');
+    return;
+  }
   const f = path.join(BASE, '使用说明.md');
   if (fs.existsSync(f)) shell.openPath(f);
   else dialog.showMessageBox(win, { type: 'info', title: '使用说明', message: '找不到使用说明.md', buttons: ['知道了'] });

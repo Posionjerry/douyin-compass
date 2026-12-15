@@ -773,6 +773,27 @@
   .updErr{font-size:12.5px;color:var(--red);line-height:1.6;margin-bottom:10px;background:var(--red-soft);border:1px solid #fecdca;border-radius:8px;padding:9px 12px}
   .updKeep{font-size:12px;color:var(--text-3);line-height:1.6}
   .updActions{display:flex;align-items:center;gap:8px;margin-top:14px}
+
+  /* ===== 使用说明弹窗 ===== */
+  #maskHelp{z-index:130}
+  .helpModal{width:840px;max-height:85vh}
+  .helpDoc{font-size:13.5px;line-height:1.85;color:var(--text)}
+  .helpDoc h1{font-size:19px;margin:4px 0 12px}
+  .helpDoc h2{font-size:16px;margin:18px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line-2)}
+  .helpDoc h3{font-size:14px;margin:14px 0 6px}
+  .helpDoc h4{font-size:13px;margin:12px 0 4px}
+  .helpDoc p{margin:6px 0}
+  .helpDoc ul,.helpDoc ol{margin:6px 0 6px 22px}
+  .helpDoc li{margin:3px 0}
+  .helpDoc code{background:#f2f4f7;border-radius:4px;padding:1px 5px;font-size:12.5px;font-family:Consolas,monospace}
+  .helpDoc pre{background:#f8fafc;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;overflow:auto;font-size:12.5px;line-height:1.6}
+  .helpDoc pre code{background:none;padding:0}
+  .helpDoc table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}
+  .helpDoc th,.helpDoc td{border:1px solid var(--line);padding:6px 10px;text-align:left;background:#fff!important;color:var(--text)}
+  .helpDoc th{background:#fafbfc!important;font-weight:600;color:var(--text-2)}
+  .helpDoc blockquote{border-left:3px solid var(--line);padding:4px 12px;color:var(--text-2);margin:8px 0}
+  .helpDoc a{color:var(--brand)}
+  .helpDoc hr{border:none;border-top:1px solid var(--line-2);margin:14px 0}
 </style>
 </head>
 <body>
@@ -793,11 +814,15 @@
     <div class="spacer"></div>
     <div class="top-actions">
       <select id="shopSel" title="当前店铺"></select>
+      <button id="btnHelp" class="sm" title="查看软件使用说明">使用说明</button>
       <button id="btnExports" class="sm" title="查看历史导出的 Excel，可重新下载 / 打开所在文件夹 / 删除">导出文件</button>
       <!-- P0：低频操作收进「更多」，高频只留导出文件，减少顶部视觉噪音 -->
       <div class="topMore" id="topMoreWrap">
         <button id="btnTopMore" class="sm" title="更多操作">更多 ▾</button>
         <div class="topMoreMenu" id="topMoreMenu">
+          <button id="btnTopCheckUpdate">检查更新</button>
+          <button id="btnTopHelp">使用说明</button>
+          <button id="btnTopSettings">打开设置</button>
           <button id="btnRefreshShops" title="重新读取该账号在罗盘里能访问的全部店铺">重新读取店铺列表</button>
           <button id="btnLogin">重新登录</button>
           <button id="btnLogs" title="查看最近一次抓取 / 任务 / 验证窗口的运行日志">运行日志</button>
@@ -2349,6 +2374,13 @@
 </div>
 
 <!-- 设置弹窗：下面的设置项 DOM 在初始化时从单店明细页整体搬进来，事件绑定保持原样 -->
+<div class="mask" id="maskHelp">
+  <div class="modal helpModal">
+    <div class="modal-h">使用说明<button class="x" id="helpClose">×</button></div>
+    <div class="modal-b helpDoc" id="helpDoc">加载中…</div>
+  </div>
+</div>
+
 <div class="mask" id="maskUpdate">
   <div class="modal updModal">
     <div class="updHead">
@@ -2502,6 +2534,7 @@ const $ = (s) => document.querySelector(s);
       notesEl.textContent = r.notes ? ('更新说明：\n' + r.notes) : '';
       show(btnNow, true);
       btnNow.disabled = false;
+      btnCancel.textContent = '稍后提醒';
     }catch(e){
       titleEl.textContent = '检查更新失败';
       setDot('err'); setMsg('检查失败：' + e.message); show(errEl, true); errEl.textContent = '检查失败：' + e.message;
@@ -2595,12 +2628,20 @@ const $ = (s) => document.querySelector(s);
       try{ await fetch('/api/app/update/cancel', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}); }catch(e){}
       return;
     }
+    // 点「稍后提醒」：记住该版本，启动时不再自动弹窗；手动检查仍会显示
+    if(info && info.latest) try{ localStorage.setItem('updSkipVer', info.latest); }catch(e){}
     stopPolling(); mask.classList.remove('show');
   };
   btnGh.onclick = ()=>{ window.open('https://github.com/Posionjerry/douyin-compass', '_blank'); };
 
   if($el('updCheck')){
     $el('updCheck').onclick = ()=>{ openModal(); };
+  }
+  if($el('btnTopCheckUpdate')){
+    $el('btnTopCheckUpdate').onclick = ()=>{ openModal(); };
+  }
+  if($el('btnTopSettings')){
+    $el('btnTopSettings').onclick = ()=>{ if(window.openSettings) window.openSettings(); };
   }
   const saveBtn = $el('updUrlSave'), urlInp = $el('updUrl');
   if(saveBtn && urlInp){
@@ -2615,6 +2656,98 @@ const $ = (s) => document.querySelector(s);
       }
     };
   }
+
+  // 启动后自动检查更新：有新版本时弹窗提醒（同一版本点过「稍后提醒」后不再自动弹；手动检查不受影响）
+  setTimeout(async ()=>{
+    try{
+      const r = await (await fetch('/api/app/update/check')).json();
+      if(r.ok && r.hasUpdate && localStorage.getItem('updSkipVer') !== String(r.latest)){
+        openModal();
+      }
+    }catch(e){}
+  }, 3500);
+})();
+
+// ===== 使用说明弹窗（应用内阅读 使用说明.md） =====
+(function initHelpModal(){
+  const mask = document.getElementById('maskHelp');
+  const docEl = document.getElementById('helpDoc');
+  if(!mask || !docEl) return;
+  let loaded = false;
+
+  function esc(s){ return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  function inline(s){
+    return esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  }
+  function renderMd(md){
+    const lines = String(md || '').replace(/\r/g, '').split('\n');
+    let html = '', inCode = false, codeBuf = [], listType = null, tableBuf = [];
+    const flushList = ()=>{ if(listType){ html += '</' + listType + '>'; listType = null; } };
+    const flushTable = ()=>{
+      if(!tableBuf.length) return;
+      const rows = tableBuf.filter(l => !/^\s*\|?\s*:?-+:?\s*\|/.test(l));
+      const cells = l => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
+      if(rows.length){
+        html += '<table>';
+        rows.forEach((r, i)=>{
+          const tag = i === 0 ? 'th' : 'td';
+          html += '<tr>' + cells(r).map(c => '<' + tag + '>' + inline(c) + '</' + tag + '>').join('') + '</tr>';
+        });
+        html += '</table>';
+      }
+      tableBuf = [];
+    };
+    for(const line of lines){
+      if(line.startsWith('```')){
+        flushList(); flushTable();
+        if(inCode){ html += '<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>'; codeBuf = []; inCode = false; }
+        else inCode = true;
+        continue;
+      }
+      if(inCode){ codeBuf.push(line); continue; }
+      if(/^\s*\|.*\|\s*$/.test(line)){ flushList(); tableBuf.push(line); continue; }
+      flushTable();
+      const h = line.match(/^(#{1,4})\s+(.*)$/);
+      if(h){ flushList(); const n = h[1].length; html += '<h' + n + '>' + inline(h[2]) + '</h' + n + '>'; continue; }
+      if(/^\s*(---|\*\*\*)\s*$/.test(line)){ flushList(); html += '<hr>'; continue; }
+      if(/^\s*>\s?/.test(line)){ flushList(); html += '<blockquote>' + inline(line.replace(/^\s*>\s?/, '')) + '</blockquote>'; continue; }
+      const ul = line.match(/^\s*[-*]\s+(.*)$/);
+      if(ul){ if(listType !== 'ul'){ flushList(); html += '<ul>'; listType = 'ul'; } html += '<li>' + inline(ul[1]) + '</li>'; continue; }
+      const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if(ol){ if(listType !== 'ol'){ flushList(); html += '<ol>'; listType = 'ol'; } html += '<li>' + inline(ol[1]) + '</li>'; continue; }
+      if(!line.trim()){ flushList(); continue; }
+      flushList();
+      html += '<p>' + inline(line) + '</p>';
+    }
+    flushList(); flushTable();
+    if(codeBuf.length) html += '<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>';
+    return html;
+  }
+
+  async function openHelp(){
+    mask.classList.add('show');
+    if(loaded) return;
+    try{
+      const r = await (await fetch('/api/help')).json();
+      if(r && r.ok && r.content){
+        docEl.innerHTML = renderMd(r.content);
+        loaded = true;
+      } else {
+        docEl.textContent = '读取使用说明失败：' + ((r && r.error) || '未知错误');
+      }
+    }catch(e){
+      docEl.textContent = '读取使用说明失败：' + e.message;
+    }
+  }
+  window.openHelpModal = openHelp;
+  document.getElementById('helpClose').onclick = ()=> mask.classList.remove('show');
+  if(document.getElementById('btnHelp')) document.getElementById('btnHelp').onclick = openHelp;
+  if(document.getElementById('btnTopHelp')) document.getElementById('btnTopHelp').onclick = openHelp;
+  mask.addEventListener('click', e => { if(e.target === mask) mask.classList.remove('show'); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && mask.classList.contains('show')) mask.classList.remove('show'); });
 })();
 
 // 表格对齐方式：默认居中，记忆用户选择（首列始终左对齐）
@@ -2793,6 +2926,7 @@ function showDownloadDone(info){
   const ACT = {
     'open-settings': () => { if(window.openSettings) window.openSettings(); },
     'check-update': () => { if(window.openUpdateModal) window.openUpdateModal(); },
+    'open-help': () => { if(window.openHelpModal) window.openHelpModal(); },
     'schedule-run': () => { if(window.openSettings) window.openSettings(); click('#schRunNow'); },
     'schedule-skip': () => click('#schSkipToday'),
     'schedule-last': () => click('#schViewLast'),

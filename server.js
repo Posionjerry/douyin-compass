@@ -6233,6 +6233,16 @@ app.post('/api/app/config', (req, res) => {
   res.json(saveAppCfg(patch));
 });
 
+// ================= 使用说明（应用内打开） =================
+app.get('/api/help', (req, res) => {
+  try {
+    const f = path.join(ROOT, '使用说明.md');
+    res.json({ ok: true, content: fs.readFileSync(f, 'utf8') });
+  } catch (e) {
+    res.json({ ok: false, error: e.message });
+  }
+});
+
 // ================= 在线更新 =================
 const updater = require('./lib/updater');
 let updJob = null;   // {running, step, percent, message, error, done, locked, cancelled, latest, startedAt}

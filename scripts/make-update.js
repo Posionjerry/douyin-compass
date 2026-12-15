@@ -13,7 +13,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
-const ALLOW_FILES = ['server.js', 'package.json', 'launcher.py'];
+const ALLOW_FILES = ['server.js', 'package.json', 'launcher.py', '使用说明.md'];
 const ALLOW_DIRS = ['lib', 'public', 'shell'];
 const SKIP_RE = /\.bak|\.pyc$|\.log$|__pycache__/;
 

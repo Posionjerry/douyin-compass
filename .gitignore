@@ -1,0 +1,25 @@
+# 依赖与运行时（体积大，不提交）
+node_modules/
+runtime/
+dist/
+build/
+tools/
+
+# 本机数据与配置（含登录态、竞品账号、抓取缓存，绝不能提交）
+data/
+config/
+logs/
+tmp-verify/
+
+# 临时/调试文件
+*.log
+*.bak
+*.bak-*
+*.pyc
+__pycache__/
+*.spec
+_*.js
+_*.bat
+*.lnk
+*.exe
+.workbuddy/

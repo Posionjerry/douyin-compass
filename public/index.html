@@ -740,6 +740,39 @@
   .notice.collapsible .notice-body{display:none}
   .notice.collapsible.open .notice-body{display:block;margin-top:6px}
   .notice.collapsible .notice-toggle{cursor:pointer;color:var(--brand);font-weight:600;user-select:none}
+
+  /* ===== 软件更新弹窗 ===== */
+  #maskUpdate{z-index:120}
+  .updModal{width:560px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+  .updHead{display:flex;align-items:flex-start;gap:12px;padding:16px 20px 14px;border-bottom:1px solid var(--line-2);background:#fcfcfd}
+  .updHead .updKicker{font-size:11px;color:var(--text-3);letter-spacing:.5px;margin-bottom:4px}
+  .updHead .updTitle{font-size:17px;font-weight:650;color:var(--text);line-height:1.3}
+  .updHead .updSub{font-size:12.5px;color:var(--text-2);margin-top:4px}
+  .updHead .x{margin-left:auto;border:none;background:transparent;font-size:20px;color:var(--text-3);cursor:pointer;padding:0 4px;line-height:1}
+  .updHead .x:disabled{opacity:.35;cursor:not-allowed}
+  .updBody{padding:16px 20px 18px}
+  .updVerRow{display:flex;gap:18px;align-items:center;font-size:13px;color:var(--text-2);margin-bottom:12px;flex-wrap:wrap}
+  .updVerRow b{color:var(--text);font-weight:600}
+  .updVerRow .new b{color:var(--brand)}
+  .updStatusRow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin-bottom:10px;min-height:20px}
+  .updDot{width:7px;height:7px;border-radius:50%;background:var(--brand);flex:none}
+  .updDot.ok{background:var(--green)} .updDot.err{background:var(--red)} .updDot.pulse{animation:pulse 1.2s infinite}
+  .updBar{height:6px;background:#eef0f3;border-radius:4px;overflow:hidden;margin:2px 0 10px}
+  .updBarFill{height:100%;width:0;background:linear-gradient(90deg,var(--brand),#4f9bff);border-radius:4px;transition:width .3s ease}
+  .updSteps{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+  .updSteps span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
+  .updSteps span::before{content:'';width:6px;height:6px;border-radius:50%;background:#cfd5df;display:inline-block}
+  .updSteps span.on{color:var(--text);font-weight:600}
+  .updSteps span.on::before{background:var(--brand);animation:pulse 1.2s infinite}
+  .updSteps span.done{color:var(--text-2)}
+  .updSteps span.done::before{background:var(--green)}
+  .updSteps span.err::before{background:var(--red)}
+  .updNotes{font-size:12.5px;color:var(--text-2);line-height:1.75;white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px;margin-bottom:10px;max-height:140px;overflow:auto}
+  .updNotes:empty{display:none}
+  .updWarn{font-size:12.5px;line-height:1.7;color:#b54708;background:#fffaeb;border:1px solid #fedf89;border-radius:8px;padding:9px 12px;margin-bottom:10px}
+  .updErr{font-size:12.5px;color:var(--red);line-height:1.6;margin-bottom:10px;background:var(--red-soft);border:1px solid #fecdca;border-radius:8px;padding:9px 12px}
+  .updKeep{font-size:12px;color:var(--text-3);line-height:1.6}
+  .updActions{display:flex;align-items:center;gap:8px;margin-top:14px}
 </style>
 </head>
 <body>
@@ -1661,10 +1694,8 @@
           <span id="updStatus" style="font-size:12.5px;color:var(--text-3)"></span>
           <div style="display:flex;gap:6px;align-items:center;margin-left:auto">
             <button class="sm" id="updCheck">检查更新</button>
-            <button class="sm primary hidden" id="updInstall">下载并更新</button>
           </div>
         </div>
-        <div id="updNotes" style="font-size:12.5px;color:var(--text-2);margin-top:8px;line-height:1.7;white-space:pre-wrap"></div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
           <span style="font-size:12px;color:var(--text-3)">更新地址</span>
           <input type="text" id="updUrl" placeholder="update.json 的 URL"
@@ -1672,7 +1703,7 @@
           <button class="sm" id="updUrlSave">保存地址</button>
         </div>
         <div style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.6">
-          更新包只覆盖程序文件（server.js / lib / public / shell 等），不会动 <b>data</b> 数据和登录状态 <b>config</b>；更新完成后软件会自动重启。
+          更新只会替换程序文件（server.js / lib / public / shell 等），不会动 <b>data</b> 数据和 <b>config</b> 登录状态。
         </div>
         <div style="border-top:1px dashed var(--line);margin:12px 0 2px"></div>
         <div class="secT" style="margin-top:12px">每天 9 点自动抓取（前一天数据）</div>
@@ -2318,6 +2349,40 @@
 </div>
 
 <!-- 设置弹窗：下面的设置项 DOM 在初始化时从单店明细页整体搬进来，事件绑定保持原样 -->
+<div class="mask" id="maskUpdate">
+  <div class="modal updModal">
+    <div class="updHead">
+      <div style="flex:1;min-width:0">
+        <div class="updKicker">SOFTWARE UPDATE · 软件更新</div>
+        <div class="updTitle" id="updTitle">正在检查更新</div>
+        <div class="updSub" id="updSub">下载并校验完成后自动替换程序，然后重新启动。</div>
+      </div>
+      <button class="x" id="updMClose" style="margin-left:0;font-size:20px">×</button>
+    </div>
+    <div class="updBody">
+      <div class="updVerRow">
+        <span>当前版本 <b id="updMCur">v—</b></span>
+        <span class="new hidden" id="updMNewWrap">最新版本 <b id="updMLatest"></b></span>
+      </div>
+      <div class="updStatusRow"><span class="updDot pulse" id="updDot"></span><span id="updMMsg">正在连接更新服务…</span></div>
+      <div class="updBar"><div class="updBarFill" id="updBarFill"></div></div>
+      <div class="updSteps" id="updSteps">
+        <span data-s="download">下载更新包</span><span data-s="verify">校验文件</span><span data-s="replace">替换程序</span><span data-s="restart">启动新版</span>
+      </div>
+      <div class="updErr hidden" id="updMErr"></div>
+      <div class="updNotes" id="updMNotes"></div>
+      <div class="updWarn hidden" id="updMWarn">更新进行中，暂时无法关闭软件；完成后会自动重新启动。</div>
+      <div class="updKeep">数据、账号与登录状态会保留，更新只替换程序文件（server.js / lib / public / shell 等）。</div>
+      <div class="updActions">
+        <button class="sm hidden" id="updMGithub">前往 GitHub 手动下载</button>
+        <span style="flex:1"></span>
+        <button class="sm primary hidden" id="updMNow">立即更新</button>
+        <button class="sm" id="updMCancel">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="mask" id="maskSettings">
   <div class="modal" style="width:620px">
     <div class="modal-h">设置<button class="x" data-close="1">×</button></div>
@@ -2351,79 +2416,203 @@ const $ = (s) => document.querySelector(s);
   }
 })();
 
-// ===== 在线更新（设置弹窗内） =====
+// ===== 在线更新（设置弹窗入口 + 更新弹窗） =====
 (function initUpdaterUI(){
   const $el = (id)=>document.getElementById(id);
-  const btnCheck = $el('updCheck');
-  if(!btnCheck) return;
-  const btnInstall = $el('updInstall');
-  const st = $el('updStatus');
-  const notes = $el('updNotes');
-  const cur = $el('updCurVer');
-  const urlInp = $el('updUrl');
-  let info = null;
-  const setSt = (t, kind)=>{
-    st.textContent = t || '';
-    st.style.color = kind === 'err' ? 'var(--red)' : (kind === 'ok' ? 'var(--green)' : 'var(--text-3)');
+  const mask = $el('maskUpdate');
+  if(!mask) return;
+  const titleEl = $el('updTitle'), subEl = $el('updSub'), dot = $el('updDot'), msgEl = $el('updMMsg');
+  const barFill = $el('updBarFill'), stepsEl = $el('updSteps'), errEl = $el('updMErr');
+  const notesEl = $el('updMNotes'), warnEl = $el('updMWarn');
+  const btnNow = $el('updMNow'), btnCancel = $el('updMCancel'), btnClose = $el('updMClose'), btnGh = $el('updMGithub');
+  const curEl = $el('updMCur'), latestWrap = $el('updMNewWrap'), latestEl = $el('updMLatest');
+  let info = null, polling = null, updating = false;
+
+  const show = (el, on)=>{ if(el) el.classList.toggle('hidden', !on); };
+  const setMsg = (t)=>{ msgEl.textContent = t || ''; };
+  const setDot = (cls)=>{ dot.className = 'updDot ' + (cls || ''); };
+  const setBar = (pct)=>{ barFill.style.width = Math.max(0, Math.min(100, pct||0)) + '%'; };
+  const setSteps = (step, failed)=>{
+    [...stepsEl.querySelectorAll('span')].forEach(sp=>{
+      const key = sp.dataset.s;
+      const order = ['download','verify','replace','restart'];
+      const cur = order.indexOf(step), me = order.indexOf(key);
+      sp.classList.remove('on','done','err');
+      if(step === 'check'){ return; }
+      if(step === 'error' || step === 'cancelled'){ if(me === 0 && failed) sp.classList.add('err'); return; }
+      if(step === 'latest'){ sp.classList.add('done'); return; }
+      if(cur > me) sp.classList.add('done');
+      else if(cur === me) sp.classList.add('on');
+    });
   };
-  // 读取当前版本 / 更新地址
-  (async ()=>{
+
+  // 读取当前版本 / 更新地址（设置弹窗展示）
+  async function loadVersion(){
     try{
       const r = await (await fetch('/api/app/version')).json();
-      if(cur && r.version) cur.textContent = 'v' + r.version;
-      if(urlInp && document.activeElement !== urlInp) urlInp.value = r.updateUrl || '';
+      if($el('updCurVer') && r.version) $el('updCurVer').textContent = 'v' + r.version;
+      if(curEl && r.version) curEl.textContent = 'v' + r.version;
+      if($el('updUrl') && document.activeElement !== $el('updUrl')) $el('updUrl').value = r.updateUrl || '';
     }catch(e){}
-  })();
-  async function doCheck(){
-    btnCheck.disabled = true;
-    btnInstall.classList.add('hidden');
-    setSt('检查中…');
+  }
+  loadVersion();
+
+  function openModal(){
+    mask.classList.add('show');
+    startCheck();
+  }
+  window.openUpdateModal = openModal;
+
+  function resetModal(){
+    info = null; updating = false;
+    titleEl.textContent = '正在检查更新';
+    subEl.textContent = '下载并校验完成后自动替换程序，然后重新启动。';
+    setDot('pulse'); setMsg('正在连接更新服务…'); setBar(0);
+    show(latestWrap, false); show(errEl, false); show(warnEl, false); show(btnNow, false);
+    show(btnGh, false);
+    notesEl.textContent = '';
+    btnCancel.textContent = '关闭';
+    btnCancel.disabled = false;
+    btnClose.disabled = false;
+    setSteps('check');
+  }
+
+  async function startCheck(){
+    resetModal();
     try{
       const r = await (await fetch('/api/app/update/check')).json();
-      if(!r.ok){ info = null; setSt(r.error || '检查失败', 'err'); return; }
-      if(cur) cur.textContent = 'v' + r.current;
-      if(!r.hasUpdate){ info = null; notes.textContent = ''; setSt('已是最新版本', 'ok'); return; }
+      if(!r.ok){
+        titleEl.textContent = '检查更新失败';
+        setDot('err'); setMsg(r.error || '无法连接更新服务'); show(errEl, true); errEl.textContent = r.error || '无法连接更新服务';
+        show(btnGh, true);
+        return;
+      }
+      if(curEl) curEl.textContent = 'v' + r.current;
+      if(!r.hasUpdate){
+        titleEl.textContent = '已是最新版本';
+        subEl.textContent = '当前已是最新版本，无需更新。';
+        setDot('ok'); setMsg('当前版本 v' + r.current + ' 已是最新'); setBar(100); setSteps('latest');
+        return;
+      }
       info = r;
-      btnInstall.textContent = '下载并更新 v' + r.latest;
-      btnInstall.classList.remove('hidden');
-      setSt('发现新版本 v' + r.latest, 'ok');
-      notes.textContent = r.notes ? ('更新说明：\n' + r.notes) : '';
+      titleEl.textContent = '发现新版本 v' + r.latest;
+      subEl.textContent = '下载并校验完成后自动替换程序，然后重新启动。';
+      latestEl.textContent = 'v' + r.latest; show(latestWrap, true);
+      setDot('ok'); setMsg('发现新版本，可立即更新'); setBar(0); setSteps('idle');
+      notesEl.textContent = r.notes ? ('更新说明：\n' + r.notes) : '';
+      show(btnNow, true);
+      btnNow.disabled = false;
     }catch(e){
-      info = null;
-      setSt('检查失败：' + e.message, 'err');
-    }finally{
-      btnCheck.disabled = false;
+      titleEl.textContent = '检查更新失败';
+      setDot('err'); setMsg('检查失败：' + e.message); show(errEl, true); errEl.textContent = '检查失败：' + e.message;
+      show(btnGh, true);
     }
   }
-  btnCheck.onclick = doCheck;
-  btnInstall.onclick = async ()=>{
+
+  function stopPolling(){ if(polling){ clearInterval(polling); polling = null; } }
+
+  async function startUpdate(){
     if(!info) return;
-    if(!confirm(`下载并安装 v${info.latest}？\n更新完成后软件会自动重启。`)) return;
-    btnInstall.disabled = true;
-    btnCheck.disabled = true;
-    setSt('正在下载并安装更新…');
+    updating = true; btnNow.disabled = true;
+    show(btnNow, false); show(btnGh, false); show(errEl, false);
+    titleEl.textContent = '正在更新';
+    subEl.textContent = '请勿关闭软件，更新完成后会自动启动新版。';
+    show(warnEl, true);
+    setDot('pulse'); setMsg('正在连接更新服务…'); setBar(0); setSteps('check');
+    btnCancel.textContent = '取消更新';
     try{
       const r = await (await fetch('/api/app/update/apply', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json();
-      if(!r.ok) throw new Error(r.error || '更新失败');
-      if(r.alreadyLatest){ setSt('已是最新版本', 'ok'); btnInstall.classList.add('hidden'); return; }
-      setSt('更新完成，正在重启软件…', 'ok');
-      notes.textContent = '';
-      if(!window.dcDesktop){ setTimeout(()=>location.reload(), 1800); }
+      if(!r.ok) throw new Error(r.error || '启动更新失败');
+      stopPolling();
+      polling = setInterval(pollProgress, 500);
+      pollProgress();
     }catch(e){
-      setSt('更新失败：' + e.message, 'err');
-      btnInstall.disabled = false;
-      btnCheck.disabled = false;
+      updating = false;
+      titleEl.textContent = '更新失败';
+      setDot('err'); setMsg(e.message); show(errEl, true); errEl.textContent = e.message;
+      show(warnEl, false); show(btnGh, true);
+      btnCancel.textContent = '关闭'; btnCancel.disabled = false; btnClose.disabled = false;
     }
+  }
+
+  async function pollProgress(){
+    try{
+      const p = await (await fetch('/api/app/update/progress')).json();
+      if(p.step && p.step !== 'idle'){
+        if(p.step !== 'check' && p.step !== 'latest' && p.step !== 'error' && p.step !== 'cancelled') setSteps(p.step);
+        if(p.percent !== undefined) setBar(p.percent);
+        if(p.message) setMsg(p.message);
+      }
+      if(p.step === 'latest'){
+        stopPolling(); updating = false;
+        titleEl.textContent = '已是最新版本'; setDot('ok'); setSteps('latest');
+        show(warnEl, false); btnCancel.textContent = '关闭'; btnCancel.disabled = false; btnClose.disabled = false;
+        return;
+      }
+      if(p.step === 'error'){
+        stopPolling(); updating = false;
+        titleEl.textContent = '更新失败';
+        setDot('err'); setMsg(p.message || '更新失败');
+        show(errEl, true); errEl.textContent = p.error || p.message || '更新失败';
+        show(warnEl, false); show(btnGh, true);
+        btnCancel.textContent = '关闭'; btnCancel.disabled = false; btnClose.disabled = false;
+        setSteps('error', true);
+        return;
+      }
+      if(p.step === 'cancelled'){
+        stopPolling(); updating = false;
+        titleEl.textContent = '已取消更新';
+        setDot(''); setMsg('已取消更新'); setBar(0); setSteps('cancelled');
+        show(warnEl, false); btnCancel.textContent = '关闭'; btnCancel.disabled = false; btnClose.disabled = false;
+        return;
+      }
+      if(p.step === 'restart'){
+        stopPolling();
+        titleEl.textContent = '更新完成';
+        setDot('ok'); setSteps('restart'); setBar(100);
+        if(p.needRestart){
+          setMsg('更新完成，正在启动新版…');
+          btnClose.disabled = true; btnCancel.disabled = true;
+          if(!window.dcDesktop){ setTimeout(()=>location.reload(), 1500); }
+        } else {
+          setMsg('更新完成，请关闭并重新打开软件');
+          show(warnEl, false);
+          btnCancel.textContent = '关闭'; btnCancel.disabled = false; btnClose.disabled = false;
+          updating = false;
+        }
+        return;
+      }
+      if(p.step === 'replace' || p.step === 'verify'){
+        btnClose.disabled = true;
+      }
+    }catch(e){}
+  }
+
+  btnNow.onclick = startUpdate;
+  btnClose.onclick = ()=>{ if(updating) return; stopPolling(); mask.classList.remove('show'); };
+  btnCancel.onclick = async ()=>{
+    if(updating){
+      try{ await fetch('/api/app/update/cancel', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}); }catch(e){}
+      return;
+    }
+    stopPolling(); mask.classList.remove('show');
   };
-  const saveBtn = $el('updUrlSave');
+  btnGh.onclick = ()=>{ window.open('https://github.com/Posionjerry/douyin-compass', '_blank'); };
+
+  if($el('updCheck')){
+    $el('updCheck').onclick = ()=>{ openModal(); };
+  }
+  const saveBtn = $el('updUrlSave'), urlInp = $el('updUrl');
   if(saveBtn && urlInp){
     saveBtn.onclick = async ()=>{
       try{
         const r = await fetch('/api/app/config', {method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({updateUrl: urlInp.value.trim()})});
         await r.json();
-        setSt('更新地址已保存', 'ok');
-      }catch(e){ setSt('保存失败：' + e.message, 'err'); }
+        if($el('updStatus')){ $el('updStatus').textContent = '更新地址已保存'; $el('updStatus').style.color = 'var(--green)'; }
+      }catch(e){
+        if($el('updStatus')){ $el('updStatus').textContent = '保存失败：' + e.message; $el('updStatus').style.color = 'var(--red)'; }
+      }
     };
   }
 })();
@@ -2603,6 +2792,7 @@ function showDownloadDone(info){
   };
   const ACT = {
     'open-settings': () => { if(window.openSettings) window.openSettings(); },
+    'check-update': () => { if(window.openUpdateModal) window.openUpdateModal(); },
     'schedule-run': () => { if(window.openSettings) window.openSettings(); click('#schRunNow'); },
     'schedule-skip': () => click('#schSkipToday'),
     'schedule-last': () => click('#schViewLast'),

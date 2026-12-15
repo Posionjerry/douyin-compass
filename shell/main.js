@@ -95,6 +95,8 @@ function buildMenu() {
       { role: 'togglefullscreen', label: '全屏' },
     ] },
     { label: '帮助', submenu: [
+      { label: '检查更新…', click: menuAction('check-update') },
+      { type: 'separator' },
       { label: '使用说明', click: openHelp },
       { label: '关于抖店罗盘', click: showAbout },
       { type: 'separator' },

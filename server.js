@@ -6235,6 +6235,8 @@ app.post('/api/app/config', (req, res) => {
 
 // ================= 在线更新 =================
 const updater = require('./lib/updater');
+let updJob = null;   // {running, step, percent, message, error, done, locked, cancelled, latest, startedAt}
+let updLast = null;  // 最近一次完成的更新结果（供页面刷新后查看）
 app.get('/api/app/version', (req, res) => {
   res.json({ version: updater.currentVersion(), updateUrl: loadAppCfg().updateUrl });
 });
@@ -6245,23 +6247,54 @@ app.get('/api/app/update/check', async (req, res) => {
     res.json({ ok: false, current: updater.currentVersion(), error: e.message });
   }
 });
-app.post('/api/app/update/apply', async (req, res) => {
-  try {
-    const r = await updater.applyFrom(loadAppCfg().updateUrl);
-    if (r.ok && !r.alreadyLatest) {
-      res.json({ ...r, version: r.latest || updater.currentVersion(), needRestart: !!process.versions.electron });
-      if (process.versions.electron) {
-        // 运行在 Electron 主进程里：更新完自动重启软件
-        setTimeout(() => {
-          try { require('electron').app.relaunch(); require('electron').app.exit(0); } catch (e) {}
-        }, 1200);
-      }
+app.get('/api/app/update/progress', (req, res) => {
+  res.json(updJob || { running: false, step: 'idle', percent: 0 });
+});
+app.post('/api/app/update/cancel', (req, res) => {
+  if (!updJob || !updJob.running) return res.json({ ok: true });
+  if (updJob.locked) return res.json({ ok: false, error: '正在替换程序，无法取消' });
+  updJob.cancelled = true;
+  res.json({ ok: true });
+});
+app.post('/api/app/update/apply', (req, res) => {
+  if (updJob && updJob.running) return res.status(409).json({ ok: false, error: '更新正在进行中' });
+  updJob = {
+    running: true, step: 'check', percent: 0, message: '正在连接更新服务…',
+    error: '', done: false, locked: false, cancelled: false, startedAt: Date.now(),
+  };
+  res.json({ ok: true, started: true });
+  updater.applyFrom(loadAppCfg().updateUrl, {
+    onProgress: (p) => {
+      if (!updJob) return;
+      updJob.step = p.step;
+      updJob.percent = p.percent;
+      updJob.message = p.message || updJob.message;
+      if (p.step === 'replace') updJob.locked = true;
+    },
+    shouldCancel: () => !!(updJob && updJob.cancelled),
+  }).then((r) => {
+    if (r.ok && r.alreadyLatest) {
+      updJob = { running: false, step: 'latest', percent: 100, message: '已是最新版本', done: true, version: r.version };
       return;
     }
-    res.json(r);
-  } catch (e) {
-    res.status(500).json({ ok: false, error: e.message });
-  }
+    const isElectron = !!process.versions.electron;
+    updJob = {
+      running: true, step: 'restart', percent: 100, message: isElectron ? '更新完成，正在启动新版…' : '更新完成，请关闭并重新打开软件',
+      done: true, locked: true, latest: r.latest, updated: r.updated, needRestart: isElectron,
+    };
+    updLast = { version: r.latest, at: Date.now() };
+    if (isElectron) {
+      // 运行在 Electron 主进程里：更新完自动重启软件
+      setTimeout(() => {
+        try { require('electron').app.relaunch(); require('electron').app.exit(0); } catch (e) {}
+      }, 1800);
+    }
+  }).catch((e) => {
+    const msg = e && e.message ? e.message : String(e);
+    const cancelled = msg === '已取消更新' || (updJob && updJob.cancelled);
+    updJob = { running: false, step: cancelled ? 'cancelled' : 'error', percent: 0,
+      error: cancelled ? '' : msg, message: cancelled ? '已取消更新' : ('更新失败：' + msg), done: false };
+  });
 });
 
 let uiStreams = 0;

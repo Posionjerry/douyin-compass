@@ -41,8 +41,8 @@ const manifest = {
   notes,
   files,
   bases: [
-    'https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@main',
     'https://raw.githubusercontent.com/Posionjerry/douyin-compass/main',
+    'https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@main',
   ],
   builtAt: new Date().toISOString().slice(0, 10),
 };

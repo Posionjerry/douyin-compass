@@ -796,6 +796,29 @@
   .helpDoc blockquote{border-left:3px solid var(--line);padding:4px 12px;color:var(--text-2);margin:8px 0}
   .helpDoc a{color:var(--brand)}
   .helpDoc hr{border:none;border-top:1px solid var(--line-2);margin:14px 0}
+
+  /* ===== 首次使用引导 ===== */
+  .onboardModal{width:600px;border-radius:14px;overflow:hidden}
+  .onbHead{padding:18px 22px 14px;border-bottom:1px solid var(--line-2);background:#fcfcfd;display:flex;align-items:flex-start;gap:16px}
+  .onbKicker{font-size:11.5px;color:var(--text-3);letter-spacing:.4px;margin-bottom:4px}
+  .onbTitle{font-size:18px;font-weight:650;color:var(--text)}
+  .onbSteps{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .onbSteps span{font-size:11.5px;color:var(--text-3);background:#f2f4f7;border-radius:12px;padding:3px 9px;white-space:nowrap}
+  .onbSteps span.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .onbSteps span.done{background:var(--green-soft);color:var(--green)}
+  .onbBody{padding:20px 22px;min-height:170px}
+  .obStep{animation:obIn .2s ease}
+  @keyframes obIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .obLead{font-size:13.5px;color:var(--text);line-height:1.7}
+  .obLead b{color:var(--brand)}
+  .obLoginBox{display:flex;align-items:center;gap:14px;margin:18px 0 12px;padding:16px;background:#f8fafc;border:1px solid var(--line-2);border-radius:10px}
+  .obLoginState{font-size:13px;color:var(--text-2);flex:1}
+  .obLoginState.ok{color:var(--green);font-weight:600}
+  .obLoginBox button{white-space:nowrap}
+  .obTip{font-size:12px;color:var(--text-3);line-height:1.7}
+  .obProgress{margin:18px 0;padding:14px 16px;background:#f5f9ff;border:1px solid #dfeafb;border-radius:9px;font-size:13px;color:var(--brand);line-height:1.7}
+  .obShopOps{display:flex;gap:8px;margin:10px 0}
+  #onbShopList{max-height:300px}
 </style>
 </head>
 <body>
@@ -2417,6 +2440,50 @@
         <button class="sm primary hidden" id="updMNow">立即更新</button>
         <button class="sm" id="updMCancel">关闭</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="maskOnboard">
+  <div class="modal onboardModal">
+    <div class="onbHead">
+      <div>
+        <div class="onbKicker">首次使用 · 三步完成设置</div>
+        <div class="onbTitle" id="onbTitle">欢迎使用抖店罗盘</div>
+      </div>
+      <div class="onbSteps">
+        <span data-s="1" class="on">1 登录</span><span data-s="2">2 识别店铺</span><span data-s="3">3 选择店铺</span>
+      </div>
+    </div>
+    <div class="onbBody">
+      <!-- 步骤 1 -->
+      <div class="obStep" data-step="1">
+        <div class="obLead">先用你的抖音号扫码登录罗盘，程序才能读取你有权访问的店铺。</div>
+        <div class="obLoginBox">
+          <div class="obLoginState" id="onbLoginState">尚未登录</div>
+          <button class="primary" id="onbLoginBtn">扫码登录罗盘</button>
+        </div>
+        <div class="obTip">点按钮后会打开一个浏览器窗口，用抖音 App 扫码即可；登录完成后程序会自动继续。<br>登录态只保存在你自己的电脑上。</div>
+      </div>
+      <!-- 步骤 2 -->
+      <div class="obStep hidden" data-step="2">
+        <div class="obLead">正在从罗盘读取这个账号能访问的全部店铺…</div>
+        <div class="obProgress" id="onbScanMsg">准备读取…</div>
+        <div class="obTip" id="onbRetryTip" style="display:none">没读到？多是罗盘弹层加载慢。请点下面按钮重试，程序会等到店铺真正出现。</div>
+        <button id="onbRescan" style="display:none;margin-top:10px">重新识别店铺</button>
+      </div>
+      <!-- 步骤 3 -->
+      <div class="obStep hidden" data-step="3">
+        <div class="obLead">识别到 <b id="onbFoundN">0</b> 家店铺。勾选要在软件里显示的店铺（可全选，之后也能在顶部改）。</div>
+        <div class="obShopOps">
+          <button class="sm" id="onbSelAll">全选</button><button class="sm" id="onbSelNone">清空</button>
+        </div>
+        <div class="pickList" id="onbShopList"></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button id="onbSkip" class="sm">稍后再说</button>
+      <button id="onbNext" class="sm primary">下一步</button>
     </div>
   </div>
 </div>
@@ -11336,6 +11403,110 @@ $('#extraShopBar').classList.add('hidden');
 loadState().catch(e=>{
   $('#statusBar').innerHTML = `<span class="pill warn"><span class="d"></span>连接失败</span><span>${e.message}</span>`;
 });
+// ===== 首次使用引导：扫码登录 → 识别店铺 → 勾选要显示的店铺 =====
+(function initOnboarding(){
+  const $ = (id)=>document.getElementById(id);
+  const mask = $('maskOnboard');
+  if(!mask) return;
+  const DONE_KEY = 'wb_onboard_done';
+  let step = 1, shopsFound = [], chosen = [];
+
+  const showStep = (n)=>{
+    step = n;
+    mask.querySelectorAll('.obStep').forEach(el=>el.classList.toggle('hidden', Number(el.dataset.step)!==n));
+    mask.querySelectorAll('.onbSteps span').forEach(sp=>{
+      const k = Number(sp.dataset.s);
+      sp.classList.toggle('on', k===n);
+      sp.classList.toggle('done', k<n);
+    });
+    $('onbNext').textContent = n===1 ? '请先登录' : (n===3 ? '完成' : '下一步');
+    $('onbNext').style.display = n===2 ? 'none' : '';
+    $('onbNext').disabled = (n===1);
+  };
+
+  const setState = (txt, ok)=>{
+    const el = $('onbLoginState'); el.textContent = txt; el.classList.toggle('ok', !!ok);
+  };
+
+  async function open(){
+    mask.classList.add('show');
+    try{
+      const s = await api('/api/state');
+      if(s.loggedIn && s.shops && s.shops.length) { shopsFound = s.shops.map(x=>x.name); chosen = shopsFound.slice(); setState('已登录，识别到 '+shopsFound.length+' 家店铺', true); showStep(3); renderShopChoices(); }
+      else if(s.loggedIn) { setState('已登录，正在识别店铺…', true); showStep(2); await scanShops(); }
+      else { setState('尚未登录'); showStep(1); }
+    }catch(e){ setState('尚未登录'); showStep(1); }
+  }
+
+  async function doLogin(){
+    const btn = $('onbLoginBtn'); btn.disabled = true; btn.textContent = '登录中…';
+    setState('已打开浏览器，请在窗口里扫码…');
+    try{
+      await runJob('/api/login', {});
+      setState('登录成功 ✓', true);
+      const s = await api('/api/state');
+      if(!s.loggedIn) throw new Error('登录状态未生效，请重试');
+      showStep(2); await scanShops();
+    }catch(e){
+      setState('登录未完成：' + e.message + '（可重试）');
+    }finally{ btn.disabled = false; btn.textContent = '扫码登录罗盘'; }
+  }
+
+  async function scanShops(){
+    const msg = $('onbScanMsg');
+    msg.textContent = '正在读取罗盘可访问的店铺…（弹层加载慢时会自动等待，最多约 30 秒）';
+    $('onbRescan').style.display='none'; $('onbRetryTip').style.display='none';
+    try{
+      await runJob('/api/shops/refresh', {});
+      const s = await api('/api/state');
+      shopsFound = (s.shops || []).map(x=>x.name);
+      if(!shopsFound.length) throw new Error('没有读到店铺');
+      msg.textContent = '识别到 ' + shopsFound.length + ' 家店铺 ✓';
+      chosen = shopsFound.slice();
+      renderShopChoices(); showStep(3);
+    }catch(e){
+      msg.textContent = '识别失败：' + e.message;
+      $('onbRescan').style.display=''; $('onbRetryTip').style.display='';
+    }
+  }
+
+  function renderShopChoices(){
+    const box = $('onbShopList');
+    $('onbFoundN').textContent = String(shopsFound.length);
+    box.innerHTML = shopsFound.map(n=>`<label><input type="checkbox" value="${escHtml(n)}" ${chosen.includes(n)?'checked':''}> ${escHtml(n)}</label>`).join('');
+    box.querySelectorAll('input').forEach(inp=>{
+      inp.onchange = ()=>{ chosen = [...box.querySelectorAll('input:checked')].map(x=>x.value); };
+    });
+  }
+
+  function finish(){
+    try{ localStorage.setItem(DONE_KEY, '1'); }catch(e){}
+    if(chosen.length) LS.set('sumShops', chosen);
+    mask.classList.remove('show');
+    loadState().catch(()=>{});
+    toast('设置完成，已显示 ' + chosen.length + ' 家店铺');
+  }
+
+  $('onbLoginBtn').onclick = doLogin;
+  $('onbRescan').onclick = scanShops;
+  $('onbSelAll').onclick = ()=>{ chosen = shopsFound.slice(); renderShopChoices(); };
+  $('onbSelNone').onclick = ()=>{ chosen = []; renderShopChoices(); };
+  $('onbNext').onclick = async ()=>{
+    if(step===1){ return; }   // 必须先扫码登录
+    if(step===3) finish(); else showStep(step+1);
+  };
+  $('onbSkip').onclick = ()=>{ try{ localStorage.setItem(DONE_KEY,'1'); }catch(e){} mask.classList.remove('show'); };
+
+  setTimeout(async ()=>{
+    let done = false; try{ done = localStorage.getItem(DONE_KEY)==='1'; }catch(e){}
+    if(done) return;
+    try{
+      const s = await api('/api/state');
+      if(!s.loggedIn || !s.shops || !s.shops.length) open();
+    }catch(e){}
+  }, 1200);
+})();
+
 // 刷新/重开页面时把手动抓取进度接回来（任务还在跑就显示横幅并继续轮询）
 manRestore().catch(()=>{});
 

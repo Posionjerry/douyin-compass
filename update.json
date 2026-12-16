@@ -1,7 +1,7 @@
 {
-  "version": "1.1.3",
-  "notes": "1. 留存包说明优化：该区间没有商品数据的店铺单独标注（0 行，未计入列数统计），不再出现「20~84 列」的误导提示\n2. 设置 → 数据库备份：导出/导入数据库数据\n3. 修复慢网络下店铺识别只识别 1 家店",
-  "commit": "39f6a1b754698a4cece816aee7485f7bdc857886",
+  "version": "1.1.4",
+  "notes": "1. 数据备份升级：导出支持勾选数据类型（成交/商品直播明细/退款明细/竞品/飞瓜/归档/留存包/系统配置）和时间范围（全部/近7天/近30天/今年/自定义起止）\n2. 数据备份弹窗新增独立的「导入数据备份」区域；设置、顶部「更多」、文件菜单均可打开\n3. 导入改为逐文件合并覆盖：备份里没有的本机数据保留不动，成交按天合并、飞瓜/留存索引按记录合并（失败自动回滚）\n4. 作者署名 lcx吃宵夜",
+  "commit": "3a5256aa142b3529f21b2edadce6c91d6fd74be8",
   "files": [
     "server.js",
     "package.json",
@@ -42,8 +42,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@39f6a1b754698a4cece816aee7485f7bdc857886",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/39f6a1b754698a4cece816aee7485f7bdc857886"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@3a5256aa142b3529f21b2edadce6c91d6fd74be8",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/3a5256aa142b3529f21b2edadce6c91d6fd74be8"
   ],
   "builtAt": "2026-12-16"
 }

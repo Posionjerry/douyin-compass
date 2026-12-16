@@ -36,13 +36,21 @@ let prev = {};
 try { prev = JSON.parse(fs.readFileSync(path.join(ROOT, 'update.json'), 'utf8')); } catch (e) {}
 const notes = process.argv.slice(2).join(' ').trim() || prev.notes || '';
 
+// jsDelivr 对 @main 这类分支标签做 12 小时解析缓存，会长期指向旧提交（实测客户端一直看到旧版本）。
+// 用完整 commit sha 作为不可变引用：jsDelivr 对 sha 即时可读、不会滞后。
+let commit = '';
+try {
+  commit = require('child_process').execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+} catch (e) {}
+const ref = commit || 'main';
 const manifest = {
   version: pkg.version,
   notes,
+  commit,
   files,
   bases: [
-    'https://raw.githubusercontent.com/Posionjerry/douyin-compass/main',
-    'https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@main',
+    'https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@' + ref,
+    'https://raw.githubusercontent.com/Posionjerry/douyin-compass/' + commit,
   ],
   builtAt: new Date().toISOString().slice(0, 10),
 };

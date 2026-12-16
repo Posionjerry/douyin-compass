@@ -4984,6 +4984,22 @@ app.post('/api/competitor/fit-window', async (req, res) => {
 app.post('/api/competitor/close', async (req, res) => {
   try {
     await competitor.close();
+    // 同步登录状态缓存：关掉浏览器 = 让出共享账号，弹窗/顶部条不能再显示「已登录占用中」。
+    // Cookie 保留（profile 没删），下次抓取仍会自动重连，所以这里不是「需重登」。
+    try {
+      const ls = loadLoginState() || { results: { compass: {}, competitor: null } };
+      ls.ts = Date.now();
+      ls.results = ls.results || { compass: {}, competitor: null };
+      const prev = ls.results.competitor || {};
+      ls.results.competitor = {
+        ok: false, state: 'released',
+        account: prev.account || (competitor.loadCfg().account) || null,
+        readTrue: null, hasKey: null,
+        reason: '已主动退出，浏览器已关闭、账号已让出；Cookie 保留，下次抓取自动重连',
+        at: Date.now(),
+      };
+      saveLoginState(ls);
+    } catch (e) {}
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -6127,21 +6143,27 @@ async function runLoginCheck(opts = {}) {
     }
 
     loginActive.current = '竞品站';
-    try {
-      const st = await competitor.status({ probe: true });
-      out.competitor = {
-        ok: !!st.loggedIn,
-        state: st.loggedIn ? 'ok' : 'expired',
-        account: st.account || null,
-        readTrue: st.readTrue === undefined ? null : st.readTrue,
-        hasKey: st.hasKey === undefined ? null : st.hasKey,
-        reason: st.err || (st.loggedIn ? '登录态可用' : '未登录或登录态失效'),
-        at: Date.now(),
-      };
-    } catch (e) {
-      out.competitor = { ok: false, state: 'error', reason: e.message, at: Date.now() };
+    // 尊重「主动让出」：用户点了退出登录把共享账号让给别人后，自动探测不能再开浏览器
+    // 把它改回「已登录」——那会重新占住账号，正是用户要避免的。只有主动登录/抓取才更新状态。
+    if (out.competitor && out.competitor.state === 'released') {
+      loginActive.done++;   // 保留 released，不开浏览器探测
+    } else {
+      try {
+        const st = await competitor.status({ probe: true });
+        out.competitor = {
+          ok: !!st.loggedIn,
+          state: st.loggedIn ? 'ok' : 'expired',
+          account: st.account || null,
+          readTrue: st.readTrue === undefined ? null : st.readTrue,
+          hasKey: st.hasKey === undefined ? null : st.hasKey,
+          reason: st.err || (st.loggedIn ? '登录态可用' : '未登录或登录态失效'),
+          at: Date.now(),
+        };
+      } catch (e) {
+        out.competitor = { ok: false, state: 'error', reason: e.message, at: Date.now() };
+      }
+      loginActive.done++;
     }
-    loginActive.done++;
 
     const st = loadLoginState() || {};
     st.ts = Date.now();

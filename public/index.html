@@ -758,7 +758,7 @@
   .updVerRow .new b{color:var(--brand)}
   .updStatusRow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin-bottom:10px;min-height:20px}
   .updDot{width:7px;height:7px;border-radius:50%;background:var(--brand);flex:none}
-  .updDot.ok{background:var(--green)} .updDot.err{background:var(--red)} .updDot.pulse{animation:pulse 1.2s infinite}
+  .updDot.ok{background:var(--green)} .updDot.err{background:var(--red)} .updDot.busy{background:#f59e0b} .updDot.pulse{animation:pulse 1.2s infinite}
   .updBar{height:6px;background:#eef0f3;border-radius:4px;overflow:hidden;margin:2px 0 10px}
   .updBarFill{height:100%;width:0;background:linear-gradient(90deg,var(--brand),#4f9bff);border-radius:4px;transition:width .3s ease}
   .updSteps{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
@@ -2594,9 +2594,19 @@ const $ = (s) => document.querySelector(s);
       }
       if(curEl) curEl.textContent = 'v' + r.current;
       if(!r.hasUpdate){
-        titleEl.textContent = '已是最新版本';
-        subEl.textContent = '当前已是最新版本，无需更新。';
-        setDot('ok'); setMsg('当前版本 v' + r.current + ' 已是最新'); setBar(100); setSteps('latest');
+        if(r.staleSuspect){
+          // @main 被 CDN 缓存 12 小时、或源版本不一致/有源失败：不能武断说「已是最新」
+          titleEl.textContent = '更新源可能滞后';
+          subEl.textContent = '各更新源返回的版本不一致或无法全部连接，无法确认是否为最新版。可前往 GitHub 查看并手动下载。';
+          setDot('busy'); setMsg('更新源可能滞后：' + (r.sourceVersions||[]).join(' / ') + '（当前 v' + r.current + '）');
+          setBar(0);
+          show(btnGh, true);
+          notesEl.textContent = (r.sources||[]).map(s=>(s.version||'?') + '  ' + s.url).join('\n');
+        } else {
+          titleEl.textContent = '已是最新版本';
+          subEl.textContent = '当前已是最新版本，无需更新。';
+          setDot('ok'); setMsg('当前版本 v' + r.current + ' 已是最新'); setBar(100); setSteps('latest');
+        }
         return;
       }
       info = r;
@@ -2705,7 +2715,7 @@ const $ = (s) => document.querySelector(s);
     if(info && info.latest) try{ localStorage.setItem('updSkipVer', info.latest); }catch(e){}
     stopPolling(); mask.classList.remove('show');
   };
-  btnGh.onclick = ()=>{ window.open('https://github.com/Posionjerry/douyin-compass', '_blank'); };
+  btnGh.onclick = ()=>{ window.open('https://github.com/Posionjerry/douyin-compass/releases', '_blank'); };
 
   if($el('updCheck')){
     $el('updCheck').onclick = ()=>{ openModal(); };
@@ -4518,11 +4528,14 @@ function scheduleLoginPoll(ms) {
 
 function loginChipOf(r) {
   if (!r) return { cls: 'mute', txt: '未检查' };
-  // 以 state 为准：只有「被踢回登录页」才叫需重登；启动失败/加载慢只是没测出来
+  // 以 state 为准：只有「被踢回登录页」才叫需重登；启动失败/加载慢要说清原因，别笼统「未测出」
   if (r.state === 'captcha') return { cls: 'busy', txt: '需验证' };
   if (r.state === 'expired') return { cls: 'bad', txt: '需重登' };
   if (r.state === 'ok' || r.ok === true) return { cls: 'ok', txt: '已登录' };
+  if (r.state === 'released') return { cls: 'mute', txt: '已让出' };   // 主动退出、账号可用，非异常
   if (r.state === 'busy') return { cls: 'busy', txt: '占用跳过' };
+  if (r.state === 'error') return { cls: 'busy', txt: '检测失败' };   // 悬浮 title 显示具体错误（多为 profile 被占用）
+  if (r.state === 'unknown') return { cls: 'busy', txt: '加载慢未测出' };
   return { cls: 'busy', txt: '未测出' };
 }
 
@@ -4546,7 +4559,8 @@ function renderLoginBar(d) {
     }
     const r = res[w.key];
     const s = loginChipOf(r);
-    const tip = r ? escHtml(r.reason || '') : '还没检查过这个会话';
+    let tip = r ? escHtml(r.reason || '') : '还没检查过这个会话';
+    if (r && r.detail) tip += '\n\n原始错误：' + escHtml(String(r.detail).slice(0, 400));
     parts.push(`<span class="loginChip ${s.cls}" data-login-open="1" title="${tip}"><span class="dot"></span>罗盘 ${escHtml(w.label || w.key)} ${s.txt}</span>`);
   });
   if (!ws.length) parts.push('<span class="loginChip mute"><span class="dot"></span>罗盘：还没有登录过任何会话</span>');
@@ -4681,7 +4695,8 @@ function renderLoginModal(d) {
       <td><span class="impTag ${cls}">${s.txt}</span></td>
       <td>${escHtml(c.reason || '')}<div class="impHint">${usb}</div></td>
       <td>${c.at ? new Date(c.at).toLocaleString('zh-CN', { hour12: false }) : '—'}</td>
-      <td><button class="mini" data-cplogin="1">重新登录</button></td>
+      <td><button class="mini" data-cplogin="1">重新登录</button>
+          ${c.ok ? '<button class="mini" data-cplogout="1" title="关掉竞品浏览器、让出共享账号；Cookie 保留，下次抓取自动重连，不用重新扫码">退出登录</button>' : ''}</td>
     </tr>`);
   } else {
     rows.push('<tr><td>竞品站</td><td><span class="impTag mute">未检查</span></td><td>还没检查过</td><td>—</td><td><button class="mini" data-cplogin="1">登录</button></td></tr>');
@@ -4725,6 +4740,18 @@ function renderLoginModal(d) {
         const r = await runJob('/api/competitor/login', {});
         toast(r && r.readTrue === false ? '已登录，但加密狗未授权（金额是区间值）' : '竞品站已登录');
       } catch (e) { toast('登录失败：' + e.message); }
+      finally { await loadLogins({ silent: true }); openLoginModal(); }
+    };
+  });
+  // 退出竞品站：关掉浏览器让出共享账号（Cookie 保留，下次抓取自动重连）
+  $('#loginTbody').querySelectorAll('[data-cplogout]').forEach(btn => {
+    btn.onclick = async () => {
+      if(!confirm('退出竞品站、让出这个共享账号？\n\n· 会关掉竞品浏览器，别人就能用了\n· Cookie 会保留，下次抓取自动重连，不用重新扫码\n· 正在跑的竞品抓取会中断')) return;
+      btn.disabled = true;
+      try {
+        await api('/api/competitor/close', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+        toast('已退出竞品站，账号已让出');
+      } catch (e) { toast('退出失败：' + e.message); }
       finally { await loadLogins({ silent: true }); openLoginModal(); }
     };
   });

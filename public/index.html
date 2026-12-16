@@ -1829,6 +1829,23 @@
           勾选后表格数字居中；取消则右对齐（财务口径更常见）。店铺名/商品名这些首列始终左对齐。
         </div>
         <div style="border-top:1px dashed var(--line);margin:14px 0 2px"></div>
+        <div class="secT" style="margin-top:12px">数据库备份</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <button class="sm" id="btnBackupExport" title="把业务数据和配置打包成 zip 保存到系统「下载」文件夹">导出数据库数据</button>
+          <button class="sm" id="btnBackupImport" title="选择之前导出的 zip，覆盖恢复业务数据和配置">导入数据库数据</button>
+          <span id="bkInfo" style="font-size:12px;color:var(--text-3)"></span>
+        </div>
+        <div style="align-items:center;gap:10px;margin-top:8px;display:none" id="bkProgWrap">
+          <progress id="bkProg" max="100" value="0" style="width:220px;height:8px"></progress>
+          <span id="bkStatus" style="font-size:12px;color:var(--text-2);line-height:1.6;white-space:pre-line;flex:1"></span>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.6">
+          导出：把成交 / 商品 / 直播 / 退款 / 竞品 / 飞瓜 / 留存等数据和店铺、定时等配置打包成 zip，存到系统「下载」文件夹。<br>
+          导入：选之前导出的 zip，覆盖恢复本机数据（会先提示确认，完成后页面自动刷新）。<br>
+          不含浏览器登录环境（导入后需重新扫码登录）、临时下载文件和历史导出文件；备份含账号配置，请勿随意外传。
+        </div>
+        <input type="file" id="bkImportFile" accept=".zip,application/zip" style="display:none">
+        <div style="border-top:1px dashed var(--line);margin:14px 0 2px"></div>
         <div class="secT" style="margin-top:12px">使用说明</div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
           <span style="font-size:12.5px;color:var(--text-3)">功能说明、抓取口径与常见问题</span>
@@ -11620,6 +11637,176 @@ loadMetricDefs().catch(()=>{});
     if(!collapsed) n.classList.add('open');
     tag.onclick = (e)=>{ e.stopPropagation(); n.classList.toggle('open'); };
   });
+})();
+</script>
+
+<script>
+/* ================= 数据库备份：导出 / 导入 ================= */
+(function initDataBackup(){
+  const btnExp = document.getElementById('btnBackupExport');
+  const btnImp = document.getElementById('btnBackupImport');
+  const fileInp = document.getElementById('bkImportFile');
+  const infoEl = document.getElementById('bkInfo');
+  const wrapEl = document.getElementById('bkProgWrap');
+  const progEl = document.getElementById('bkProg');
+  const statusEl = document.getElementById('bkStatus');
+  if(!btnExp || !btnImp || !fileInp) return;
+  let busy = false;
+
+  const fmtSize = (n)=>{
+    n = Number(n) || 0;
+    if(n >= 1073741824) return (n/1073741824).toFixed(2) + ' GB';
+    if(n >= 1048576) return (n/1048576).toFixed(1) + ' MB';
+    if(n >= 1024) return (n/1024).toFixed(0) + ' KB';
+    return n + ' B';
+  };
+  const setBar = (p)=>{
+    wrapEl.style.display = 'flex';
+    if(p === null){ progEl.style.display = 'none'; return; }
+    progEl.style.display = '';
+    progEl.value = Math.max(0, Math.min(100, p || 0));
+  };
+  const setStatus = (t)=>{ statusEl.textContent = t || ''; };
+  const lock = (on)=>{ busy = on; btnExp.disabled = on; btnImp.disabled = on; };
+
+  async function loadInfo(){
+    try{
+      const r = await (await fetch('/api/backup/info', { cache:'no-store' })).json();
+      if(r && r.ok){
+        infoEl.textContent = `可备份 ${Number(r.files).toLocaleString()} 个文件，共 ${fmtSize(r.bytes)}`;
+      }
+    }catch(e){}
+  }
+
+  btnExp.onclick = async ()=>{
+    if(busy) return;
+    lock(true);
+    setBar(0);
+    setStatus('正在准备打包数据库数据…');
+    try{
+      const startRes = await fetch('/api/backup/export/start', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'
+      });
+      const r = await startRes.json();
+      if(!r || !r.ok) throw new Error((r && r.error) || '启动导出失败');
+      const jobId = r.jobId;
+      let doneInfo = null;
+      for(;;){
+        await new Promise(x=>setTimeout(x, 700));
+        const p = await (await fetch('/api/backup/export/progress?jobId=' + encodeURIComponent(jobId), { cache:'no-store' })).json();
+        if(p.state === 'running'){
+          setBar(p.percent || 0);
+          setStatus(`正在打包数据库数据… ${p.percent || 0}%（${Number(p.filesDone||0).toLocaleString()} / ${Number(p.filesTotal||0).toLocaleString()} 个文件）`);
+          continue;
+        }
+        if(p.state === 'error') throw new Error(p.error || '打包失败');
+        if(p.state === 'done'){ doneInfo = p; break; }
+        if(p.state === 'idle') throw new Error('导出任务已丢失，请重试');
+      }
+      setBar(100);
+      setStatus(`打包完成（${fmtSize(doneInfo.size)}），正在保存到系统「下载」文件夹…`);
+      // Electron 会把这次导航拦截为静默下载；浏览器里 attachment 也不会离开页面
+      window.location = '/api/backup/export/file?jobId=' + encodeURIComponent(jobId);
+      await new Promise(x=>setTimeout(x, 1200));
+      setStatus(`已导出：${doneInfo.fileName}\n已保存到系统「下载」文件夹（桌面版完成后会弹出提示）`);
+    }catch(e){
+      setStatus('导出失败：' + ((e && e.message) || e));
+      setBar(null);
+    }finally{
+      lock(false);
+      loadInfo();
+    }
+  };
+
+  btnImp.onclick = ()=>{
+    if(busy) return;
+    fileInp.value = '';
+    fileInp.click();
+  };
+
+  fileInp.onchange = async ()=>{
+    const f = fileInp.files && fileInp.files[0];
+    if(!f || busy) return;
+    if(!/\.zip$/i.test(f.name)){
+      toast('请选择之前导出的 .zip 备份文件');
+      return;
+    }
+    const ok = confirm(
+      '导入「' + f.name + '」（' + fmtSize(f.size) + '）？\n\n' +
+      '⚠ 会覆盖当前所有业务数据和配置（店铺清单、定时设置、抓取的数据等）。\n' +
+      '浏览器登录环境不受影响；建议先点「导出数据库数据」备份当前数据。\n\n' +
+      '确定继续导入？'
+    );
+    if(!ok) return;
+
+    lock(true);
+    setBar(0);
+    setStatus('正在上传备份文件… 0%');
+
+    const xhr = new XMLHttpRequest();
+    const uploadDone = new Promise((resolve, reject)=>{
+      xhr.open('POST', '/api/backup/import');
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.setRequestHeader('x-file-name', encodeURIComponent(f.name));
+      xhr.upload.onprogress = (ev)=>{
+        if(ev.lengthComputable && ev.total){
+          const pct = Math.floor(ev.loaded / ev.total * 100);
+          setBar(pct);
+          setStatus(`正在上传备份文件… ${pct}%（${fmtSize(ev.loaded)} / ${fmtSize(ev.total)}）`);
+        }
+      };
+      xhr.onload = ()=>{
+        let j = {};
+        try{ j = JSON.parse(xhr.responseText); }catch(e){}
+        if(xhr.status >= 200 && xhr.status < 300 && j && j.ok) resolve(j);
+        else reject(new Error((j && j.error) || ('导入失败（HTTP ' + xhr.status + '）')));
+      };
+      xhr.onerror = ()=> reject(new Error('上传失败，请检查文件是否完整后重试'));
+      xhr.onabort = ()=> reject(new Error('已取消'));
+      try{ xhr.send(f); }catch(e){ reject(e); }
+    });
+
+    let polling = true;
+    const poller = (async ()=>{
+      while(polling){
+        await new Promise(x=>setTimeout(x, 600));
+        if(!polling) break;
+        try{
+          const p = await (await fetch('/api/backup/import/progress', { cache:'no-store' })).json();
+          if(p && p.running && p.stage === 'extract' && p.total){
+            const pct = Math.floor(p.done / p.total * 100);
+            setBar(pct);
+            setStatus(`正在导入数据… ${pct}%（${Number(p.done).toLocaleString()} / ${Number(p.total).toLocaleString()} 个文件）`);
+          } else if(p && p.running && p.stage === 'swap'){
+            setStatus('正在替换本机数据…');
+          }
+        }catch(e){}
+      }
+    })();
+
+    try{
+      let r;
+      try{ r = await uploadDone; } finally { polling = false; }
+      setBar(100);
+      setStatus(`导入完成：恢复了 ${Number(r.files).toLocaleString()} 个文件（${fmtSize(r.bytes)}），页面即将刷新…`);
+      setTimeout(()=>{ try{ location.reload(); }catch(e){} }, 1200);
+    }catch(e){
+      setStatus('导入失败：' + ((e && e.message) || e));
+      setBar(null);
+      lock(false);
+    }
+  };
+
+  // 打开设置时刷新「可备份」统计（Electron 菜单入口也能触发）
+  const origOpen = window.openSettings;
+  if(typeof origOpen === 'function'){
+    window.openSettings = function(){
+      const ret = origOpen.apply(this, arguments);
+      loadInfo();
+      return ret;
+    };
+  }
+  loadInfo();
 })();
 </script>
 </body>

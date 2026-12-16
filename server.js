@@ -22,6 +22,7 @@ const { acquire: acquireProfile, current: lockHolder } = require('./lib/profileL
 const { launch, profilePath, detectBrowsers, hasCaptcha } = require('./lib/browser');
 const { APP_ROOT: ROOT } = require('./lib/paths');
 const { buildDailyWorkbook, saveDailyArchive, archiveDir, yearStart, todayStr } = require('./lib/archive');
+const dataBackup = require('./lib/dataBackup');
 const { saveDaily, loadDaily, listDates, loadRange, inferDataDate, summarize, summarizeTotal } = require('./lib/extraDaily');
 const refundLib = require('./lib/refund');
 const { CARRIER_METRICS, carrierPivot } = require('./lib/carrier');
@@ -6941,6 +6942,146 @@ app.get('/api/feigua/export', (req, res) => {
     buf: out.buf, fname: base + '.xlsx', kind: 'feigua', label: '飞瓜全量指标',
     range: `${start || ''}~${end || ''}`, rows: out.rows
   });
+});
+
+// ================= 数据库备份（导出 / 导入） =================
+let bkJob = null;       // 导出任务 { id, running, state, percent, filesDone, filesTotal, bytesDone, bytesTotal, file, fileName, size, error }
+let bkImport = { running: false, stage: '', done: 0, total: 0, bytes: 0, totalBytes: 0, error: '' };
+try { dataBackup.cleanupOldTmp(ROOT); } catch (e) {}
+
+function bkFmtName(d) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `抖店罗盘_数据备份_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.zip`;
+}
+
+app.get('/api/backup/info', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  try {
+    const plan = dataBackup.collectPlan(ROOT);
+    res.json({ ok: true, files: plan.files.length, bytes: plan.sourceBytes, dirs: plan.dataDirs, configFiles: plan.configFiles });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/backup/export/start', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  if (bkImport.running) return res.status(409).json({ error: '正在导入数据，请等导入完成后再导出' });
+  if (bkJob && bkJob.running) return res.json({ ok: true, jobId: bkJob.id, already: true });
+  const tmpDir = path.join(ROOT, 'data', '_backup_tmp');
+  fs.mkdirSync(tmpDir, { recursive: true });
+  try { dataBackup.cleanupOldTmp(ROOT); } catch (e) {}
+  const started = new Date();
+  const fileName = bkFmtName(started);
+  const file = path.join(tmpDir, 'export_' + Date.now() + '.zip');
+  const job = {
+    id: String(Date.now()), running: true, state: 'running', percent: 0,
+    filesDone: 0, filesTotal: 0, bytesDone: 0, bytesTotal: 0,
+    file, fileName, size: 0, error: '', startedAt: Date.now(),
+  };
+  bkJob = job;
+  res.json({ ok: true, jobId: job.id });
+  (async () => {
+    try {
+      const man = await dataBackup.buildBackup(ROOT, file, (p) => {
+        job.filesDone = p.filesDone;
+        job.filesTotal = p.filesTotal;
+        job.bytesDone = p.bytesDone;
+        job.bytesTotal = p.bytesTotal;
+        job.percent = p.bytesTotal ? Math.min(99, Math.floor(p.bytesDone / p.bytesTotal * 100)) : (p.filesTotal ? Math.floor(p.filesDone / p.filesTotal * 100) : 0);
+      });
+      job.size = fs.statSync(file).size;
+      job.percent = 100;
+      job.state = 'done';
+      job.running = false;
+      job.manifest = man;
+    } catch (e) {
+      job.state = 'error';
+      job.running = false;
+      job.error = e.message || String(e);
+      try { fs.unlinkSync(file); } catch (_) {}
+    }
+  })();
+});
+
+app.get('/api/backup/export/progress', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  const j = bkJob;
+  if (!j || (req.query.jobId && String(req.query.jobId) !== j.id)) {
+    return res.json({ state: 'idle' });
+  }
+  res.json({
+    ok: true, state: j.state, percent: j.percent,
+    filesDone: j.filesDone, filesTotal: j.filesTotal,
+    bytesDone: j.bytesDone, bytesTotal: j.bytesTotal,
+    size: j.size, fileName: j.fileName, error: j.error || '',
+  });
+});
+
+app.get('/api/backup/export/file', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  const j = bkJob;
+  if (!j || j.state !== 'done' || !j.file || !fs.existsSync(j.file)) {
+    return res.status(404).json({ error: '没有可下载的备份文件（可能已被清理，请重新导出）' });
+  }
+  let size = 0;
+  try { size = fs.statSync(j.file).size; } catch (e) {}
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(j.fileName)}`);
+  if (size) res.setHeader('Content-Length', String(size));
+  const rs = fs.createReadStream(j.file);
+  rs.on('error', () => { try { res.end(); } catch (e) {} });
+  rs.pipe(res);
+  const cleanup = () => { setTimeout(() => { try { fs.unlinkSync(j.file); } catch (e) {} }, 3000); };
+  res.on('close', cleanup);
+});
+
+app.get('/api/backup/import/progress', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  res.json(bkImport);
+});
+
+app.post('/api/backup/import', async (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  if (bkJob && bkJob.running) return res.status(409).json({ error: '正在导出数据，请等导出完成后再导入' });
+  if (bkImport.running) return res.status(409).json({ error: '正在导入，请稍候' });
+  const tmpDir = path.join(ROOT, 'data', '_backup_tmp');
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const zipPath = path.join(tmpDir, 'import_' + Date.now() + '.zip');
+  bkImport = { running: true, stage: 'upload', done: 0, total: 0, bytes: 0, totalBytes: 0, error: '' };
+  try {
+    const size = await new Promise((resolve, reject) => {
+      let n = 0;
+      const ws = fs.createWriteStream(zipPath);
+      req.on('data', (c) => { n += c.length; });
+      req.on('error', reject);
+      ws.on('error', reject);
+      ws.on('finish', () => resolve(n));
+      req.pipe(ws);
+    });
+    if (!size) throw new Error('没有收到文件内容');
+    const r = await dataBackup.importZip(ROOT, zipPath, {
+      onProgress: (p) => {
+        bkImport.stage = p.stage || 'extract';
+        bkImport.done = p.done || 0;
+        bkImport.total = p.total || 0;
+        bkImport.bytes = p.bytes || 0;
+        bkImport.totalBytes = p.totalBytes || 0;
+      },
+    });
+    // 清掉内存里的数据缓存，避免导入后还读到旧数据
+    try { _cacheMemo.clear(); } catch (e) {}
+    try { bustExtraDailyCache(); } catch (e) {}
+    try { _histSnap = null; _histScanAt = 0; _histDirs = ''; } catch (e) {}
+    bkImport = { running: false, stage: 'done', done: r.files, total: r.files, bytes: r.bytes, totalBytes: r.bytes, error: '' };
+    res.json(Object.assign({ ok: true }, r));
+  } catch (e) {
+    const msg = (e && e.message) || String(e);
+    bkImport = { running: false, stage: 'error', done: 0, total: 0, bytes: 0, totalBytes: 0, error: msg };
+    res.status(400).json({ error: msg });
+  } finally {
+    try { fs.unlinkSync(zipPath); } catch (e) {}
+  }
 });
 
 app.listen(PORT, HOST, () => {

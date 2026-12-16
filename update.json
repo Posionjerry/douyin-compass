@@ -1,7 +1,7 @@
 {
-  "version": "1.0.9",
-  "notes": "1. 在线更新结构性修复：清单带 commit、文件源改用 commit sha、增加多个 CDN 备用节点，解决 @main 被缓存 12 小时导致一直看不到新版本\n2. 更新源滞后时明确提示并提供 GitHub 手动下载，不再误报「已是最新」\n3. 修复登录状态误显示「未测出」，显示真实原因\n4. 竞品站可在登录弹窗一键退出、让出共享账号\n5. 新用户首次使用三步引导向导\n6. 作者署名 lcx吃宵夜",
-  "commit": "77d009c9c0e1530b62122f6ec2e36a1a3189a0c8",
+  "version": "1.1.1",
+  "notes": "1. 修复慢网络下只识别 1 家店：弹层读取改为「稳定后才返回」，单店结果需等 30 秒确认、完整列表出现即提前返回，总超时 90 秒\n2. 含此前所有修复：套娃弹层合并读取、首次使用引导、登录状态真实原因、竞品退出让出账号、在线更新多源",
+  "commit": "eebdd7ffbbc31053e6584aaa2ff0bcaad7547b9a",
   "files": [
     "server.js",
     "package.json",
@@ -41,8 +41,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@77d009c9c0e1530b62122f6ec2e36a1a3189a0c8",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/77d009c9c0e1530b62122f6ec2e36a1a3189a0c8"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@eebdd7ffbbc31053e6584aaa2ff0bcaad7547b9a",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/eebdd7ffbbc31053e6584aaa2ff0bcaad7547b9a"
   ],
   "builtAt": "2026-12-16"
 }

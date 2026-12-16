@@ -1,7 +1,7 @@
 {
-  "version": "1.1.1",
-  "notes": "1. 修复慢网络下只识别 1 家店：弹层读取改为「稳定后才返回」，单店结果需等 30 秒确认、完整列表出现即提前返回，总超时 90 秒\n2. 含此前所有修复：套娃弹层合并读取、首次使用引导、登录状态真实原因、竞品退出让出账号、在线更新多源",
-  "commit": "eebdd7ffbbc31053e6584aaa2ff0bcaad7547b9a",
+  "version": "1.1.2",
+  "notes": "1. 设置 → 数据库备份：新增「导出数据库数据」（打包业务数据与配置成 zip 存到下载目录）和「导入数据库数据」（选择 zip 覆盖恢复，自动刷新）\n2. 修复慢网络下店铺识别只识别 1 家店：弹层读取改为稳定后返回、等待最长 90 秒\n3. 作者署名 lcx吃宵夜",
+  "commit": "ba825d35d5f018c3c20317600bcc956b54b0fd2e",
   "files": [
     "server.js",
     "package.json",
@@ -14,6 +14,7 @@
     "lib/carrier.js",
     "lib/carrierExport.js",
     "lib/competitor.js",
+    "lib/dataBackup.js",
     "lib/datePicker.js",
     "lib/excel.js",
     "lib/exportArchive.js",
@@ -41,8 +42,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@eebdd7ffbbc31053e6584aaa2ff0bcaad7547b9a",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/eebdd7ffbbc31053e6584aaa2ff0bcaad7547b9a"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@ba825d35d5f018c3c20317600bcc956b54b0fd2e",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/ba825d35d5f018c3c20317600bcc956b54b0fd2e"
   ],
   "builtAt": "2026-12-16"
 }

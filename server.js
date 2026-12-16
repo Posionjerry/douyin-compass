@@ -6957,8 +6957,23 @@ function bkFmtName(d) {
 app.get('/api/backup/info', (req, res) => {
   if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
   try {
-    const plan = dataBackup.collectPlan(ROOT);
-    res.json({ ok: true, files: plan.files.length, bytes: plan.sourceBytes, dirs: plan.dataDirs, configFiles: plan.configFiles });
+    const q = req.query || {};
+    const opts = { start: q.start || '', end: q.end || '' };
+    if (q.types !== undefined) {
+      opts.types = String(q.types).split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    const plan = dataBackup.collectPlan(ROOT, opts);
+    res.json({
+      ok: true,
+      files: plan.files.length,
+      bytes: plan.sourceBytes,
+      byType: plan.byType,
+      types: plan.types,
+      typeDefs: dataBackup.TYPES,
+      range: { start: plan.start, end: plan.end },
+      dirs: plan.dataDirs,
+      configFiles: plan.configFiles,
+    });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -6968,6 +6983,19 @@ app.post('/api/backup/export/start', (req, res) => {
   if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
   if (bkImport.running) return res.status(409).json({ error: '正在导入数据，请等导入完成后再导出' });
   if (bkJob && bkJob.running) return res.json({ ok: true, jobId: bkJob.id, already: true });
+  const body = req.body || {};
+  let types;
+  if (body.types !== undefined) {
+    const arr = Array.isArray(body.types) ? body.types.map(String) : [];
+    types = arr.filter((id) => dataBackup.TYPE_IDS.includes(id));
+    if (!types.length) return res.status(400).json({ error: '请至少选择一种要导出的数据类型' });
+  }
+  const start = String(body.start || '').trim();
+  const end = String(body.end || '').trim();
+  const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+  if (start && !isDate(start)) return res.status(400).json({ error: '开始日期格式应为 YYYY-MM-DD' });
+  if (end && !isDate(end)) return res.status(400).json({ error: '结束日期格式应为 YYYY-MM-DD' });
+  if (start && end && start > end) return res.status(400).json({ error: '时间范围无效：开始日期晚于结束日期' });
   const tmpDir = path.join(ROOT, 'data', '_backup_tmp');
   fs.mkdirSync(tmpDir, { recursive: true });
   try { dataBackup.cleanupOldTmp(ROOT); } catch (e) {}
@@ -6989,7 +7017,7 @@ app.post('/api/backup/export/start', (req, res) => {
         job.bytesDone = p.bytesDone;
         job.bytesTotal = p.bytesTotal;
         job.percent = p.bytesTotal ? Math.min(99, Math.floor(p.bytesDone / p.bytesTotal * 100)) : (p.filesTotal ? Math.floor(p.filesDone / p.filesTotal * 100) : 0);
-      });
+      }, { types, start, end });
       job.size = fs.statSync(file).size;
       job.percent = 100;
       job.state = 'done';
@@ -7062,7 +7090,7 @@ app.post('/api/backup/import', async (req, res) => {
     if (!size) throw new Error('没有收到文件内容');
     const r = await dataBackup.importZip(ROOT, zipPath, {
       onProgress: (p) => {
-        bkImport.stage = p.stage || 'extract';
+        bkImport.stage = p.stage || 'apply';
         bkImport.done = p.done || 0;
         bkImport.total = p.total || 0;
         bkImport.bytes = p.bytes || 0;

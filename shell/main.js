@@ -112,6 +112,7 @@ function buildMenu() {
     ] },
     ...(isMac ? [] : [{ label: '文件', submenu: [
       { label: '导出当前页数据（Excel）', accelerator: 'CmdOrCtrl+E', click: menuAction('export') },
+      { label: '数据备份（导出 / 导入）…', click: menuAction('backup') },
       { label: '历史导出文件…', click: menuAction('exports') },
       { type: 'separator' },
       { label: '打开下载文件夹', click: dirAction(app.getPath('downloads'), '下载文件夹') },

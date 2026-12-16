@@ -819,6 +819,19 @@
   .obProgress{margin:18px 0;padding:14px 16px;background:#f5f9ff;border:1px solid #dfeafb;border-radius:9px;font-size:13px;color:var(--brand);line-height:1.7}
   .obShopOps{display:flex;gap:8px;margin:10px 0}
   #onbShopList{max-height:300px}
+
+  /* ===== 数据备份弹窗 ===== */
+  .mask#maskBackup{z-index:110}
+  .bkTypeGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
+  .bkTypeGrid label{display:flex;gap:7px;align-items:flex-start;font-size:13px;padding:7px 9px;border:1px solid var(--line-2);border-radius:9px;cursor:pointer;line-height:1.45}
+  .bkTypeGrid label:hover{border-color:var(--brand)}
+  .bkTypeGrid label input{margin-top:3px;flex:none}
+  .bkTypeGrid label .tt{display:block;font-weight:600;color:var(--text)}
+  .bkTypeGrid label .ss{display:block;font-size:11.5px;color:var(--text-3);margin-top:1px}
+  .bkTypeGrid label .ct{color:var(--text-3);font-size:11.5px;white-space:nowrap;margin-left:auto;padding-left:6px;padding-top:1px}
+  .bkRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .bkHint{font-size:12px;color:var(--text-3);line-height:1.7;margin-top:6px}
+  .bkDate{font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-family:inherit}
 </style>
 </head>
 <body>
@@ -844,6 +857,7 @@
       <div class="topMore" id="topMoreWrap">
         <button id="btnTopMore" class="sm" title="更多操作">更多 ▾</button>
         <div class="topMoreMenu" id="topMoreMenu">
+          <button id="btnTopBackup" title="导出 / 导入数据备份（可选数据类型和时间范围）">数据备份（导出 / 导入）</button>
           <button id="btnTopCheckUpdate">检查更新</button>
           <button id="btnTopSettings">打开设置</button>
           <button id="btnRefreshShops" title="重新读取该账号在罗盘里能访问的全部店铺">重新读取店铺列表</button>
@@ -1831,17 +1845,12 @@
         <div style="border-top:1px dashed var(--line);margin:14px 0 2px"></div>
         <div class="secT" style="margin-top:12px">数据库备份</div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
-          <button class="sm" id="btnBackupExport" title="把业务数据和配置打包成 zip 保存到系统「下载」文件夹">导出数据库数据</button>
-          <button class="sm" id="btnBackupImport" title="选择之前导出的 zip，覆盖恢复业务数据和配置">导入数据库数据</button>
+          <button class="sm primary" id="btnBackupExport" title="选择数据类型和时间范围，导出为 zip 保存到系统「下载」文件夹">导出数据库数据…</button>
+          <button class="sm" id="btnBackupImport" title="选择之前导出的 zip 导入（只覆盖备份里包含的数据）">导入数据库数据…</button>
           <span id="bkInfo" style="font-size:12px;color:var(--text-3)"></span>
         </div>
-        <div style="align-items:center;gap:10px;margin-top:8px;display:none" id="bkProgWrap">
-          <progress id="bkProg" max="100" value="0" style="width:220px;height:8px"></progress>
-          <span id="bkStatus" style="font-size:12px;color:var(--text-2);line-height:1.6;white-space:pre-line;flex:1"></span>
-        </div>
         <div style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.6">
-          导出：把成交 / 商品 / 直播 / 退款 / 竞品 / 飞瓜 / 留存等数据和店铺、定时等配置打包成 zip，存到系统「下载」文件夹。<br>
-          导入：选之前导出的 zip，覆盖恢复本机数据（会先提示确认，完成后页面自动刷新）。<br>
+          导出可选数据类型和时间范围；导入把备份里的数据写入/覆盖到本机（其他本机数据保留）。<br>
           不含浏览器登录环境（导入后需重新扫码登录）、临时下载文件和历史导出文件；备份含账号配置，请勿随意外传。
         </div>
         <input type="file" id="bkImportFile" accept=".zip,application/zip" style="display:none">
@@ -3039,6 +3048,7 @@ function showDownloadDone(info){
     'refresh-shops': () => click('#btnRefreshShops'),
     'logs': () => click('#btnLogs'),
     'exports': () => click('#btnExports'),
+    'backup': () => { if(window.openBackupModal) window.openBackupModal(); },
     'export': () => {
       const sel = EXPORT_BTN[state.view];
       if(!sel){ toast('当前页面没有可导出的数据'); return; }
@@ -11640,145 +11650,288 @@ loadMetricDefs().catch(()=>{});
 })();
 </script>
 
+<div class="mask" id="maskBackup">
+  <div class="modal" style="width:720px;max-width:94vw">
+    <div class="modal-h">数据备份（导出 / 导入）<button class="x" data-close="1">×</button></div>
+    <div class="modal-b" style="max-height:80vh;overflow:auto">
+      <div class="secT" style="margin-top:0">① 导出数据</div>
+      <div class="bkTypeGrid" id="bkTypeGrid"></div>
+      <div class="bkRow">
+        <button class="mini" id="bkTypeAll">全选</button>
+        <button class="mini" id="bkTypeNone">清空</button>
+        <span class="bkHint" style="margin:0" id="bkTypeHint"></span>
+      </div>
+      <div class="secT">时间范围</div>
+      <div class="bkRow">
+        <input type="date" class="bkDate" id="bkStart" title="开始日期（留空不限）">
+        <span style="color:var(--text-3)">~</span>
+        <input type="date" class="bkDate" id="bkEnd" title="结束日期（留空不限）">
+        <button class="mini" data-bk-quick="all">全部时间</button>
+        <button class="mini" data-bk-quick="7">近7天</button>
+        <button class="mini" data-bk-quick="30">近30天</button>
+        <button class="mini" data-bk-quick="year">今年</button>
+      </div>
+      <div class="bkHint">留空 = 全部时间。时间范围对 <b>成交数据</b>（按天）、<b>商品/直播明细</b>（按天）、<b>退款明细</b>（按整月）、<b>飞瓜数据</b>（按直播天）生效；竞品、归档、留存包、系统配置按整份导出。</div>
+      <div class="bkRow"><span id="bkPlanInfo" style="font-size:12.5px;color:var(--text-2)">正在统计…</span></div>
+      <div style="align-items:center;gap:10px;margin-top:8px;display:none" id="bkProgWrap">
+        <progress id="bkProg" max="100" value="0" style="width:220px;height:8px"></progress>
+        <span id="bkStatus" style="font-size:12px;color:var(--text-2);line-height:1.6;white-space:pre-line;flex:1"></span>
+      </div>
+      <div class="bkRow">
+        <button class="primary" id="bkDoExport">导出数据库数据（ZIP）</button>
+        <span class="bkHint" style="margin:0">保存到系统「下载」文件夹</span>
+      </div>
+
+      <div style="border-top:1px dashed var(--line);margin:16px 0 4px"></div>
+      <div class="secT">② 导入数据备份</div>
+      <div class="bkHint" style="margin-top:6px">
+        选择之前导出的 .zip：备份里的数据会写入/覆盖到本机（同一文件或同一天覆盖，备份里没有的本机数据保留）。<br>
+        浏览器登录环境不受影响，导入完成后页面自动刷新。
+      </div>
+      <div class="bkRow">
+        <button class="sm" id="bkDoImport">选择 ZIP 文件导入…</button>
+      </div>
+      <div style="align-items:center;gap:10px;margin-top:8px;display:none" id="bkImpWrap">
+        <progress id="bkImpProg" max="100" value="0" style="width:220px;height:8px"></progress>
+        <span id="bkImpStatus" style="font-size:12px;color:var(--text-2);line-height:1.6;white-space:pre-line;flex:1"></span>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button data-close="1">关闭</button>
+    </div>
+  </div>
+</div>
+
 <script>
-/* ================= 数据库备份：导出 / 导入 ================= */
+/* ================= 数据备份（导出 / 导入） ================= */
 (function initDataBackup(){
-  const btnExp = document.getElementById('btnBackupExport');
-  const btnImp = document.getElementById('btnBackupImport');
-  const fileInp = document.getElementById('bkImportFile');
-  const infoEl = document.getElementById('bkInfo');
-  const wrapEl = document.getElementById('bkProgWrap');
-  const progEl = document.getElementById('bkProg');
-  const statusEl = document.getElementById('bkStatus');
-  if(!btnExp || !btnImp || !fileInp) return;
-  let busy = false;
+  const $id = (x)=>document.getElementById(x);
+  const mask=$id('maskBackup');
+  const btnExp=$id('btnBackupExport'), btnImp=$id('btnBackupImport');
+  const fileInp=$id('bkImportFile');
+  const infoEl=$id('bkInfo');
+  if(!mask || !fileInp) return;
 
-  const fmtSize = (n)=>{
-    n = Number(n) || 0;
-    if(n >= 1073741824) return (n/1073741824).toFixed(2) + ' GB';
-    if(n >= 1048576) return (n/1048576).toFixed(1) + ' MB';
-    if(n >= 1024) return (n/1024).toFixed(0) + ' KB';
-    return n + ' B';
-  };
-  const setBar = (p)=>{
-    wrapEl.style.display = 'flex';
-    if(p === null){ progEl.style.display = 'none'; return; }
-    progEl.style.display = '';
-    progEl.value = Math.max(0, Math.min(100, p || 0));
-  };
-  const setStatus = (t)=>{ statusEl.textContent = t || ''; };
-  const lock = (on)=>{ busy = on; btnExp.disabled = on; btnImp.disabled = on; };
+  const BK_TYPES=[
+    {id:'sales',label:'成交数据',desc:'成交汇总与交易 / 商品构成 / 载体账号下钻'},
+    {id:'extra',label:'商品 / 直播明细',desc:'商品・直播按天明细（数据量较大）'},
+    {id:'refund',label:'退款明细',desc:'退款整月商品 / 原因 / 载体明细'},
+    {id:'competitor',label:'竞品数据',desc:'竞品品牌 / 商品 / 店铺数据（不含导出历史）'},
+    {id:'feigua',label:'飞瓜数据',desc:'飞瓜直播房间明细'},
+    {id:'archive',label:'归档数据',desc:'历史归档表与快照'},
+    {id:'retention',label:'留存包',desc:'留存 ZIP、在线查看快照与索引'},
+    {id:'config',label:'系统配置',desc:'店铺 / 定时 / 账号等配置（含账号信息）'},
+  ];
+  const grid=$id('bkTypeGrid'), planInfoEl=$id('bkPlanInfo');
+  const progWrap=$id('bkProgWrap'), progEl=$id('bkProg'), statusEl=$id('bkStatus');
+  const impWrap=$id('bkImpWrap'), impProg=$id('bkImpProg'), impStatus=$id('bkImpStatus');
+  let busy=false, planTimer=null, planSeq=0, infoLoadedOnce=false;
 
-  async function loadInfo(){
-    try{
-      const r = await (await fetch('/api/backup/info', { cache:'no-store' })).json();
-      if(r && r.ok){
-        infoEl.textContent = `可备份 ${Number(r.files).toLocaleString()} 个文件，共 ${fmtSize(r.bytes)}`;
-      }
-    }catch(e){}
+  const fmtSize=(n)=>{
+    n=Number(n)||0;
+    if(n>=1073741824) return (n/1073741824).toFixed(2)+' GB';
+    if(n>=1048576) return (n/1048576).toFixed(1)+' MB';
+    if(n>=1024) return (n/1024).toFixed(0)+' KB';
+    return n+' B';
+  };
+  const setBar=(p)=>{
+    progWrap.style.display='flex';
+    if(p===null){ progEl.style.display='none'; return; }
+    progEl.style.display=''; progEl.value=Math.max(0,Math.min(100,p||0));
+  };
+  const setStatus=(t)=>{ statusEl.textContent=t||''; };
+
+  grid.innerHTML = BK_TYPES.map(t=>`<label><input type="checkbox" data-bk-type="${t.id}" checked><span style="flex:1;min-width:0"><span class="tt">${t.label}</span><span class="ss">${t.desc}</span></span><span class="ct" data-bk-cnt="${t.id}"></span></label>`).join('');
+  const typeBoxes = ()=>[...grid.querySelectorAll('input[data-bk-type]')];
+  const selectedTypes = ()=>typeBoxes().filter(b=>b.checked).map(b=>b.dataset.bkType);
+
+  function rangeVals(){
+    const s=($id('bkStart').value||'').trim();
+    const e=($id('bkEnd').value||'').trim();
+    return {start:s,end:e};
+  }
+  function setQuickRange(kind){
+    const d=new Date(); const p=n=>String(n).padStart(2,'0');
+    const fmt=(dt)=>dt.getFullYear()+'-'+p(dt.getMonth()+1)+'-'+p(dt.getDate());
+    const sEl=$id('bkStart'), eEl=$id('bkEnd');
+    if(kind==='all'){ sEl.value=''; eEl.value=''; }
+    else if(kind==='7' || kind==='30'){
+      const days=Number(kind);
+      const st=new Date(d); st.setDate(st.getDate()-(days-1));
+      sEl.value=fmt(st); eEl.value=fmt(d);
+    } else if(kind==='year'){
+      sEl.value=d.getFullYear()+'-01-01'; eEl.value=fmt(d);
+    }
+    schedulePlan();
   }
 
-  btnExp.onclick = async ()=>{
-    if(busy) return;
-    lock(true);
-    setBar(0);
-    setStatus('正在准备打包数据库数据…');
+  async function updatePlan(){
+    const seq=++planSeq;
+    const types=selectedTypes();
+    const {start,end}=rangeVals();
+    if(start && end && start>end){ planInfoEl.textContent='时间范围无效：开始日期晚于结束日期'; return; }
+    if(!types.length){
+      planInfoEl.textContent='请至少选择一种数据类型';
+      grid.querySelectorAll('[data-bk-cnt]').forEach(el=>{ el.textContent=''; });
+      return;
+    }
+    planInfoEl.textContent='正在统计…';
     try{
-      const startRes = await fetch('/api/backup/export/start', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'
+      const qs=new URLSearchParams();
+      qs.set('types', types.join(','));
+      if(start) qs.set('start', start);
+      if(end) qs.set('end', end);
+      const r=await (await fetch('/api/backup/info?'+qs.toString(), {cache:'no-store'})).json();
+      if(seq!==planSeq) return;
+      if(!r || !r.ok) throw new Error((r&&r.error)||'统计失败');
+      if(!r.byType) throw new Error('备份服务还是旧版本，请重启软件后再试');
+      for(const t of BK_TYPES){
+        const c=(r.byType||{})[t.id]||{files:0,bytes:0};
+        const el=grid.querySelector(`[data-bk-cnt="${t.id}"]`);
+        if(el) el.textContent = c.files ? `${Number(c.files).toLocaleString()} 文件 · ${fmtSize(c.bytes)}` : '无数据';
+      }
+      planInfoEl.textContent = `已选 ${types.length} 种类型：将导出 ${Number(r.files).toLocaleString()} 个文件，原始约 ${fmtSize(r.bytes)}`;
+    }catch(e){
+      if(seq!==planSeq) return;
+      planInfoEl.textContent='统计失败：'+((e&&e.message)||e);
+    }
+  }
+  function schedulePlan(){
+    clearTimeout(planTimer);
+    planTimer=setTimeout(updatePlan, 220);
+  }
+  grid.addEventListener('change', schedulePlan);
+  $id('bkStart').onchange = schedulePlan;
+  $id('bkEnd').onchange = schedulePlan;
+  document.querySelectorAll('[data-bk-quick]').forEach(b=>{ b.onclick=()=>setQuickRange(b.dataset.bkQuick); });
+  $id('bkTypeAll').onclick=()=>{ typeBoxes().forEach(b=>{b.checked=true;}); schedulePlan(); };
+  $id('bkTypeNone').onclick=()=>{ typeBoxes().forEach(b=>{b.checked=false;}); schedulePlan(); };
+
+  function lock(on){
+    busy=on;
+    $id('bkDoExport').disabled=on;
+    $id('bkDoImport').disabled=on;
+    if(btnExp) btnExp.disabled=on;
+    if(btnImp) btnImp.disabled=on;
+  }
+
+  function openBackupModal(){
+    mask.classList.add('show');
+    if(!infoLoadedOnce){ infoLoadedOnce=true; updatePlan(); }
+    else schedulePlan();
+  }
+  function closeBackupModal(){ mask.classList.remove('show'); }
+  window.openBackupModal=openBackupModal;
+  mask.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeBackupModal);
+  mask.addEventListener('click', e=>{ if(e.target===mask) closeBackupModal(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && mask.classList.contains('show')) closeBackupModal(); });
+  const topBtn = $id('btnTopBackup');
+  if(topBtn) topBtn.onclick = openBackupModal;
+
+  async function exportNow(){
+    if(busy) return;
+    const types=selectedTypes();
+    if(!types.length){ toast('请至少选择一种数据类型'); return; }
+    const {start,end}=rangeVals();
+    if(start && end && start>end){ toast('时间范围无效：开始日期晚于结束日期'); return; }
+    lock(true);
+    setBar(0); setStatus('正在准备打包…');
+    try{
+      const startRes=await fetch('/api/backup/export/start',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({types,start,end}),
       });
-      const r = await startRes.json();
-      if(!r || !r.ok) throw new Error((r && r.error) || '启动导出失败');
-      const jobId = r.jobId;
-      let doneInfo = null;
+      const r=await startRes.json();
+      if(!r||!r.ok) throw new Error((r&&r.error)||'启动导出失败');
+      const jobId=r.jobId;
+      let doneInfo=null;
       for(;;){
-        await new Promise(x=>setTimeout(x, 700));
-        const p = await (await fetch('/api/backup/export/progress?jobId=' + encodeURIComponent(jobId), { cache:'no-store' })).json();
-        if(p.state === 'running'){
-          setBar(p.percent || 0);
-          setStatus(`正在打包数据库数据… ${p.percent || 0}%（${Number(p.filesDone||0).toLocaleString()} / ${Number(p.filesTotal||0).toLocaleString()} 个文件）`);
+        await new Promise(x=>setTimeout(x,700));
+        const p=await (await fetch('/api/backup/export/progress?jobId='+encodeURIComponent(jobId),{cache:'no-store'})).json();
+        if(p.state==='running'){
+          setBar(p.percent||0);
+          setStatus(`正在打包… ${p.percent||0}%（${Number(p.filesDone||0).toLocaleString()} / ${Number(p.filesTotal||0).toLocaleString()} 个文件）`);
           continue;
         }
-        if(p.state === 'error') throw new Error(p.error || '打包失败');
-        if(p.state === 'done'){ doneInfo = p; break; }
-        if(p.state === 'idle') throw new Error('导出任务已丢失，请重试');
+        if(p.state==='error') throw new Error(p.error||'打包失败');
+        if(p.state==='done'){ doneInfo=p; break; }
+        if(p.state==='idle') throw new Error('导出任务已丢失，请重试');
       }
       setBar(100);
       setStatus(`打包完成（${fmtSize(doneInfo.size)}），正在保存到系统「下载」文件夹…`);
-      // Electron 会把这次导航拦截为静默下载；浏览器里 attachment 也不会离开页面
-      window.location = '/api/backup/export/file?jobId=' + encodeURIComponent(jobId);
-      await new Promise(x=>setTimeout(x, 1200));
+      window.location='/api/backup/export/file?jobId='+encodeURIComponent(jobId);
+      await new Promise(x=>setTimeout(x,1200));
       setStatus(`已导出：${doneInfo.fileName}\n已保存到系统「下载」文件夹（桌面版完成后会弹出提示）`);
     }catch(e){
-      setStatus('导出失败：' + ((e && e.message) || e));
+      setStatus('导出失败：'+((e&&e.message)||e));
       setBar(null);
     }finally{
       lock(false);
-      loadInfo();
+      updatePlan();
     }
-  };
+  }
+  $id('bkDoExport').onclick=exportNow;
+  if(btnExp) btnExp.onclick=openBackupModal;
 
-  btnImp.onclick = ()=>{
+  // ---- 导入 ----
+  function triggerImportPick(){
     if(busy) return;
-    fileInp.value = '';
+    fileInp.value='';
     fileInp.click();
-  };
+  }
+  $id('bkDoImport').onclick=triggerImportPick;
+  if(btnImp) btnImp.onclick=triggerImportPick;
 
-  fileInp.onchange = async ()=>{
-    const f = fileInp.files && fileInp.files[0];
-    if(!f || busy) return;
-    if(!/\.zip$/i.test(f.name)){
-      toast('请选择之前导出的 .zip 备份文件');
-      return;
-    }
-    const ok = confirm(
-      '导入「' + f.name + '」（' + fmtSize(f.size) + '）？\n\n' +
-      '⚠ 会覆盖当前所有业务数据和配置（店铺清单、定时设置、抓取的数据等）。\n' +
-      '浏览器登录环境不受影响；建议先点「导出数据库数据」备份当前数据。\n\n' +
+  fileInp.onchange=async ()=>{
+    const f=fileInp.files&&fileInp.files[0];
+    if(!f||busy) return;
+    if(!/\.zip$/i.test(f.name)){ toast('请选择之前导出的 .zip 备份文件'); return; }
+    const ok=confirm(
+      '导入「'+f.name+'」（'+fmtSize(f.size)+'）？\n\n'+
+      '· 备份里的数据会写入/覆盖到本机（同一文件或同一天覆盖）\n'+
+      '· 备份里没有的本机数据保留不动\n'+
+      '· 浏览器登录环境不受影响\n'+
+      '· 导入完成后页面自动刷新\n\n'+
       '确定继续导入？'
     );
     if(!ok) return;
-
     lock(true);
-    setBar(0);
-    setStatus('正在上传备份文件… 0%');
+    impWrap.style.display='flex';
+    impProg.value=0; impStatus.textContent='正在上传备份文件… 0%';
 
-    const xhr = new XMLHttpRequest();
-    const uploadDone = new Promise((resolve, reject)=>{
-      xhr.open('POST', '/api/backup/import');
-      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-      xhr.setRequestHeader('x-file-name', encodeURIComponent(f.name));
-      xhr.upload.onprogress = (ev)=>{
+    const xhr=new XMLHttpRequest();
+    const uploadDone=new Promise((resolve,reject)=>{
+      xhr.open('POST','/api/backup/import');
+      xhr.setRequestHeader('Content-Type','application/octet-stream');
+      xhr.setRequestHeader('x-file-name',encodeURIComponent(f.name));
+      xhr.upload.onprogress=(ev)=>{
         if(ev.lengthComputable && ev.total){
-          const pct = Math.floor(ev.loaded / ev.total * 100);
-          setBar(pct);
-          setStatus(`正在上传备份文件… ${pct}%（${fmtSize(ev.loaded)} / ${fmtSize(ev.total)}）`);
+          const pct=Math.floor(ev.loaded/ev.total*100);
+          impProg.value=pct;
+          impStatus.textContent=`正在上传备份文件… ${pct}%（${fmtSize(ev.loaded)} / ${fmtSize(ev.total)}）`;
         }
       };
-      xhr.onload = ()=>{
-        let j = {};
-        try{ j = JSON.parse(xhr.responseText); }catch(e){}
-        if(xhr.status >= 200 && xhr.status < 300 && j && j.ok) resolve(j);
-        else reject(new Error((j && j.error) || ('导入失败（HTTP ' + xhr.status + '）')));
+      xhr.onload=()=>{
+        let j={}; try{j=JSON.parse(xhr.responseText);}catch(e){}
+        if(xhr.status>=200&&xhr.status<300&&j&&j.ok) resolve(j);
+        else reject(new Error((j&&j.error)||('导入失败（HTTP '+xhr.status+'）')));
       };
-      xhr.onerror = ()=> reject(new Error('上传失败，请检查文件是否完整后重试'));
-      xhr.onabort = ()=> reject(new Error('已取消'));
+      xhr.onerror=()=>reject(new Error('上传失败，请检查文件是否完整后重试'));
+      xhr.onabort=()=>reject(new Error('已取消'));
       try{ xhr.send(f); }catch(e){ reject(e); }
     });
 
-    let polling = true;
-    const poller = (async ()=>{
+    let polling=true;
+    (async()=>{
       while(polling){
-        await new Promise(x=>setTimeout(x, 600));
+        await new Promise(x=>setTimeout(x,600));
         if(!polling) break;
         try{
-          const p = await (await fetch('/api/backup/import/progress', { cache:'no-store' })).json();
-          if(p && p.running && p.stage === 'extract' && p.total){
-            const pct = Math.floor(p.done / p.total * 100);
-            setBar(pct);
-            setStatus(`正在导入数据… ${pct}%（${Number(p.done).toLocaleString()} / ${Number(p.total).toLocaleString()} 个文件）`);
-          } else if(p && p.running && p.stage === 'swap'){
-            setStatus('正在替换本机数据…');
+          const p=await (await fetch('/api/backup/import/progress',{cache:'no-store'})).json();
+          if(p && p.running && p.total){
+            const pct=Math.floor((p.done||0)/p.total*100);
+            impProg.value=pct;
+            impStatus.textContent=`正在导入数据… ${pct}%（${Number(p.done||0).toLocaleString()} / ${Number(p.total).toLocaleString()} 个文件）`;
           }
         }catch(e){}
       }
@@ -11786,27 +11939,29 @@ loadMetricDefs().catch(()=>{});
 
     try{
       let r;
-      try{ r = await uploadDone; } finally { polling = false; }
-      setBar(100);
-      setStatus(`导入完成：恢复了 ${Number(r.files).toLocaleString()} 个文件（${fmtSize(r.bytes)}），页面即将刷新…`);
+      try{ r=await uploadDone; } finally{ polling=false; }
+      impProg.value=100;
+      impStatus.textContent=`导入完成：${Number(r.files).toLocaleString()} 个文件（${fmtSize(r.bytes)}），页面即将刷新…`;
+      setStatus('');
       setTimeout(()=>{ try{ location.reload(); }catch(e){} }, 1200);
     }catch(e){
-      setStatus('导入失败：' + ((e && e.message) || e));
-      setBar(null);
+      impStatus.textContent='导入失败：'+((e&&e.message)||e);
+      impProg.value=0;
       lock(false);
     }
   };
 
-  // 打开设置时刷新「可备份」统计（Electron 菜单入口也能触发）
-  const origOpen = window.openSettings;
-  if(typeof origOpen === 'function'){
-    window.openSettings = function(){
-      const ret = origOpen.apply(this, arguments);
-      loadInfo();
-      return ret;
-    };
-  }
-  loadInfo();
+  // 设置里的概况数字
+  (async function loadSummary(){
+    try{
+      const r=await (await fetch('/api/backup/info',{cache:'no-store'})).json();
+      if(r&&r.ok&&infoEl){
+        infoEl.textContent=`可备份 ${Number(r.files).toLocaleString()} 个文件，共 ${fmtSize(r.bytes)}`;
+      }
+    }catch(e){}
+  })();
+
+  window.openBackupImportPick = triggerImportPick;
 })();
 </script>
 </body>

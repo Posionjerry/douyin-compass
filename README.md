@@ -22,7 +22,7 @@
 2. 点击「立即更新」后显示进度（下载更新包 → 校验文件 → 替换程序 → 启动新版），完成后**自动重启软件**
 3. 更新严格只覆盖程序文件（`server.js` / `package.json` / `launcher.py` / `lib/` / `public/` / `shell/`），**不会动 `data/` 数据和 `config/` 登录状态**
 4. 更新源自动回退（jsDelivr CDN → GitHub raw）；全部不可用时弹窗会提供「前往 GitHub 手动下载」
-5. 下载/校验阶段可点「取消更新」；替换程序阶段会锁定关闭，防止写一半'](
+5. 下载/校验阶段可点「取消更新」；替换程序阶段会锁定关闭，防止写一半
 
 默认更新清单地址：
 `https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@main/update.json`

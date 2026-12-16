@@ -438,7 +438,7 @@ app.post('/api/shops/refresh', async (req, res) => {
   (async () => {
     try {
       logTo(job, '读取罗盘可切换店铺列表 ...');
-      const r = await listShops(PROFILE_KEY);
+      const r = await listShops(PROFILE_KEY, (m) => logTo(job, m));
       if (!r.ok || !r.shops.length) throw new Error(r.reason || '没有读到店铺列表');
 
       const cfg = loadCfg();

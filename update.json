@@ -1,6 +1,6 @@
 {
-  "version": "1.0.3",
-  "notes": "1. 启动后自动检查更新：有新版本时弹窗提醒，显示本次更新内容，可选择「立即更新」或「稍后提醒」\n2. 帮助 → 使用说明 / 顶栏「使用说明」改为在软件内弹窗打开，不再跳外部编辑器\n3. 更新只覆盖程序文件，data 数据与 config 登录状态保持不变",
+  "version": "1.0.4",
+  "notes": "1. 署名：作者 lcx吃宵夜（README / 程序元数据 / 软件「关于」弹窗）\n2. 恢复汇总表退款金额列的红色标注\n3. 「使用说明」移入设置弹窗，顶栏不再显示",
   "files": [
     "server.js",
     "package.json",
@@ -43,5 +43,5 @@
     "https://raw.githubusercontent.com/Posionjerry/douyin-compass/main",
     "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@main"
   ],
-  "builtAt": "2026-12-15"
+  "builtAt": "2026-12-16"
 }

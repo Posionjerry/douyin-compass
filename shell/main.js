@@ -130,7 +130,7 @@ function showAbout() {
     type: 'info',
     title: '关于抖店罗盘',
     message: '抖店罗盘 · 成交数据',
-    detail: `版本 ${pkg.version}\n\n本地桌面应用 · 数据全部保存在本机\n抓取基于罗盘官方「下载明细」导出`,
+    detail: `版本 ${pkg.version}\n作者：${pkg.author || 'lcx吃宵夜'}\n\n本地桌面应用 · 数据全部保存在本机\n抓取基于罗盘官方「下载明细」导出`,
     buttons: ['知道了'],
   });
 }

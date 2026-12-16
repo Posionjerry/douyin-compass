@@ -549,8 +549,8 @@ app.post('/api/login', async (req, res) => {
       await page.waitForTimeout(9000);
 
       const shopSwitch = require('./lib/shopSwitch');
-      const r = await shopSwitch.listShops(page);
-      const cur = await shopSwitch.currentShop(page);
+      const r = await shopSwitch.listShops(page);   // listShops 内部已用通用发现兜底，新装用户也能读
+      const cur = await shopSwitch.currentShop(page, null, true);
 
       if (r.ok && r.shops.length) {
         const cfg = loadCfg();

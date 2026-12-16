@@ -97,6 +97,22 @@ app.get('/', (req, res) => {
 // 浏览器自动请求的图标，没这个路由会在控制台刷 404 噪音
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 
+// 外观主题的背景插画（public/themes/*.svg）
+const THEME_DIR = path.join(__dirname, 'public', 'themes');
+app.get('/themes/:name', (req, res) => {
+  const name = path.basename(String((req.params && req.params.name) || ''));
+  if (!/^[a-z0-9_-]+\.svg$/i.test(name)) return res.status(404).end();
+  const f = path.join(THEME_DIR, name);
+  if (!f.startsWith(THEME_DIR) || !fs.existsSync(f)) return res.status(404).end();
+  try {
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.type('image/svg+xml');
+    res.send(fs.readFileSync(f));
+  } catch (e) {
+    res.status(500).end();
+  }
+});
+
 const shopHash = (name) => crypto.createHash('md5').update(String(name || 'default')).digest('hex').slice(0, 12);
 
 // ---------------- 配置 ----------------

@@ -1,6 +1,6 @@
 {
   "name": "douyin-compass",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "private": true,
   "description": "抖店罗盘成交数据抓取工具",
   "main": "server.js",

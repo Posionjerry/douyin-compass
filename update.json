@@ -1,7 +1,7 @@
 {
-  "version": "1.1.6",
-  "notes": "1. 载体构成：罗盘导出缺商品卡明细行时，若「未归类差额」正好等于罗盘商品卡与软件商品卡的缺口，自动并入商品卡；不一致或无法核对时才保留未归类差额（全量历史已核对并回填）\n2. 月份选择器支持多选（可跨年，自动取最早月1号至最晚月月底）\n3. 修复有头窗口（扫码/滑块验证）固定视口被窗口缩小导致整页缩成「一张图片」、点叉点不掉、滑块拖不动；视口改为跟随真实窗口\n4. 滑块验证码相关字节 CDN 资源放行，补全「刷新/换一张」识别，拼图与滑块控件可完整加载\n5. 体验优化：卡片指标、对比列、按天列不再被数据裁剪；多店汇总/退款数据展示修复",
-  "commit": "2fcbfcb83bdcfc0b0f3316d35432530ea2579099",
+  "version": "1.1.7",
+  "notes": "1. 月份选择器交互优化：按住鼠标拖过月份即可多选连续区间，翻年后再拖选可跨年累加\n2. 双击某个月份直接单选该月并立即生效，不用再点确定\n3. 单击月份仍可勾选/取消；「确定」按钮实时显示已选月份数",
+  "commit": "d88ac883b460a47d2a36e3f2e2759689ea08ce93",
   "files": [
     "server.js",
     "package.json",
@@ -49,8 +49,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@2fcbfcb83bdcfc0b0f3316d35432530ea2579099",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/2fcbfcb83bdcfc0b0f3316d35432530ea2579099"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@d88ac883b460a47d2a36e3f2e2759689ea08ce93",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/d88ac883b460a47d2a36e3f2e2759689ea08ce93"
   ],
   "builtAt": "2026-12-18"
 }

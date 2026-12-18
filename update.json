@@ -1,7 +1,7 @@
 {
-  "version": "1.1.5",
-  "notes": "1. 设置 → 外观：新增 10 套主题——浅色 / 深色 / 跟随系统，以及大雪·案头生香、庄周捕蝶、执笔、你好 Ada、异人之下游戏-传承、达特茅斯之夏、同心圆 7 套插画皮肤，点击即生效并自动记住\n2. 深色主题全面适配：弹窗、首次引导、数据备份、在线更新、表格与原生控件统一深色，按钮与文字对比度达标\n3. 主题皮肤统一暖色弹窗与配色对比度，插画已内嵌，旧后台进程刷新页面也能生效\n4. 在线更新优化：新增 GitHub 短缓存代理镜像并区分慢缓存源，修复「更新源可能滞后」误报\n5. 作者署名 lcx吃宵夜",
-  "commit": "35a812f9ed1851d0e4076ed220cdd98b0050e8d4",
+  "version": "1.1.6",
+  "notes": "1. 载体构成：罗盘导出缺商品卡明细行时，若「未归类差额」正好等于罗盘商品卡与软件商品卡的缺口，自动并入商品卡；不一致或无法核对时才保留未归类差额（全量历史已核对并回填）\n2. 月份选择器支持多选（可跨年，自动取最早月1号至最晚月月底）\n3. 修复有头窗口（扫码/滑块验证）固定视口被窗口缩小导致整页缩成「一张图片」、点叉点不掉、滑块拖不动；视口改为跟随真实窗口\n4. 滑块验证码相关字节 CDN 资源放行，补全「刷新/换一张」识别，拼图与滑块控件可完整加载\n5. 体验优化：卡片指标、对比列、按天列不再被数据裁剪；多店汇总/退款数据展示修复",
+  "commit": "2fcbfcb83bdcfc0b0f3316d35432530ea2579099",
   "files": [
     "server.js",
     "package.json",
@@ -49,8 +49,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@35a812f9ed1851d0e4076ed220cdd98b0050e8d4",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/35a812f9ed1851d0e4076ed220cdd98b0050e8d4"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@2fcbfcb83bdcfc0b0f3316d35432530ea2579099",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/2fcbfcb83bdcfc0b0f3316d35432530ea2579099"
   ],
-  "builtAt": "2026-12-16"
+  "builtAt": "2026-12-18"
 }

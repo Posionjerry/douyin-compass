@@ -299,7 +299,12 @@
   .mpGrid .m.dis{color:#c4c9d1;cursor:not-allowed}
   .mpGrid .m.dis:hover{background:none}
   .mpFoot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line-2);
-    display:flex;justify-content:space-between;font-size:12.5px}
+    display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px}
+  .mpFoot .mpOK{background:var(--brand);color:#fff;border:none;border-radius:6px;padding:5px 10px;
+    font-size:12px;cursor:pointer;font-weight:600}
+  .mpFoot .mpOK:hover{filter:brightness(1.06)}
+  .mpFoot .mpOK:disabled{background:var(--line-2);color:var(--text-3);cursor:not-allowed}
+  .mpTip{font-size:11.5px;color:var(--text-3);line-height:1.5;margin-top:6px}
   .mpFoot span{color:var(--brand);cursor:pointer}
   .mpFoot span:hover{text-decoration:underline}
   .cardsBar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -4031,9 +4036,86 @@ function openMonthPop(target){
 
   const now = new Date();
   const nowY = now.getFullYear(), nowM = now.getMonth();
+  initMonthPicked();
   if(state.monthYear == null) state.monthYear = nowY;
   pop.classList.add('show');
   renderMonthPanel();
+}
+
+/** 打开月份面板时，把当前区间覆盖的月份预选上，方便接着勾 */
+function initMonthPicked(){
+  const t = state.monthTarget || 'sum';
+  let s0, e0;
+  if(t === 'single'){ s0 = state.start; e0 = state.end; }
+  else if(t === 'refund'){ s0 = state.refStart; e0 = state.refEnd; }
+  else if(t === 'extra'){ s0 = state.extraDStart; e0 = state.extraDEnd; }
+  else { s0 = state.sumStart; e0 = state.sumEnd; }
+  state.monthPicked = new Set();
+  if(!s0 || !e0) return;
+  const a = parseD(s0), z = parseD(e0);
+  if(!a || !z || a > z) return;
+  state.monthYear = a.getFullYear();
+  let guard = 0;
+  while(a <= z && guard++ < 120){
+    state.monthPicked.add(a.getFullYear() + '-' + String(a.getMonth()+1).padStart(2,'0'));
+    a.setMonth(a.getMonth()+1);
+  }
+}
+
+/** 已选月份的显示文字：单月 / 同年跨月 / 跨年 */
+function monthPickLabel(keys){
+  if(!keys.length) return '月';
+  const f = keys[0].split('-').map(Number), l = keys[keys.length-1].split('-').map(Number);
+  if(keys.length === 1) return `${f[0]}年${String(f[1]).padStart(2,'0')}月`;
+  if(f[0] === l[0]) return `${f[0]}年${f[1]}-${l[1]}月`;
+  return `${f[0]}年${f[1]}月-${l[0]}年${l[1]}月`;
+}
+
+/** 把勾选的月份落到各页面：区间 = 最早月1号 ~ 最晚月月底（后端只支持连续区间） */
+function applyMonthPick(){
+  const pop = $('#monthPop');
+  const keys = [...(state.monthPicked || [])].sort();
+  if(!keys.length) return;
+  const f = keys[0].split('-').map(Number), l = keys[keys.length-1].split('-').map(Number);
+  const start = new Date(f[0], f[1]-1, 1);
+  const end = new Date(l[0], l[1], 0);   // 月底
+  const t = state.monthTarget || 'sum';
+  const isSingle = t === 'single', isRefund = t === 'refund', isExtra = t === 'extra';
+  const label = monthPickLabel(keys);
+
+  if(isSingle){
+    const maxEnd = state.cache && state.cache.rangeEnd ? parseD(state.cache.rangeEnd) : parseD(yesterdayYmd());
+    const realEnd = end > maxEnd ? maxEnd : end;
+    state.preset = 'month'; state.start = ymd(start); state.end = ymd(realEnd);
+    $('#presetSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.p==='month'));
+    $('#dateWrap').classList.add('hidden');
+    $('#singleDateTxt').textContent = state.start + ' 至 ' + state.end;
+    saveSingleRange();
+    const b = $('#presetSeg button[data-p="month"]'); if(b) b.textContent = label;
+  } else if(isRefund){
+    const maxEnd = parseD(yesterdayYmd());
+    const realEnd = end > maxEnd ? maxEnd : end;
+    state.refRange = 'month'; state.refStart = ymd(start); state.refEnd = ymd(realEnd);
+    LS.set('refRange', state.refRange); LS.set('refStart', state.refStart); LS.set('refEnd', state.refEnd);
+    const b = $('#refRangeSeg button[data-r="month"]'); if(b) b.textContent = label;
+    loadRefundTab();
+  } else if(isExtra){
+    const last = state.extraDays && state.extraDays.length ? parseD(state.extraDays[state.extraDays.length-1]) : parseD(yesterdayYmd());
+    const realEnd = end > last ? last : start > last ? start : end;
+    state.extraRange = 'month'; state.extraDStart = ymd(start); state.extraDEnd = ymd(realEnd);
+    const mb = $('#extraRangeSeg button[data-r="month"]'); if(mb) mb.textContent = label;
+    $('#extraRangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.r === 'month'));
+    $('#extraCustomWrap').classList.remove('hidden');
+    loadExtraTab();
+  } else {
+    const maxEnd = monthDataEnd();
+    const realEnd = end > maxEnd ? maxEnd : end;
+    state.sumStart = ymd(start); state.sumEnd = ymd(realEnd);
+    $('#sumDateTxt').textContent = state.sumStart + ' 至 ' + state.sumEnd;
+    const b = $('#btnMonth'); if(b) b.textContent = label + ' ▾';
+    loadSummary();
+  }
+  pop.classList.remove('show');
 }
 
 function renderMonthPanel(){
@@ -4069,12 +4151,8 @@ function renderMonthPanel(){
     const isTooEarly = (y < early.y) || (y === early.y && m < early.m);
     const dis = isFuture || isTooEarly;
     const key = `${y}-${String(m+1).padStart(2,'0')}`;
-    // 单店高亮 start；退款高亮 refStart；汇总高亮 sumStart
-    const curKey = isSingle ? (state.start || '').slice(0,7)
-      : isRefund ? (state.refStart || '').slice(0,7)
-      : isExtra ? (state.extraDStart || '').slice(0,7)
-      : (state.sumStart || '').slice(0,7);
-    const isOn = curKey === key;
+    // 多选：由 state.monthPicked 决定高亮（打开面板时已按当前区间预选）
+    const isOn = (state.monthPicked || new Set()).has(key);
     cells.push(`<div class="m ${isOn?'on':''} ${dis?'dis':''}" data-m="${m}" data-y="${y}">${m+1}月</div>`);
   }
 
@@ -4085,7 +4163,9 @@ function renderMonthPanel(){
       <button data-y="1" ${canNext?'':'disabled'}>›</button>
     </div>
     <div class="mpGrid">${cells.join('')}</div>
+    <div class="mpTip">可多选：点月份勾选，再点确定。区间 = 最早月1号 ~ 最晚月底（含中间月份）。</div>
     <div class="mpFoot">
+      <button class="mpOK" data-act="ok" ${(state.monthPicked&&state.monthPicked.size)?'':'disabled'}>确定${(state.monthPicked&&state.monthPicked.size)?'（已选 '+state.monthPicked.size+' 个月）':''}</button>
       <span data-act="cur">回到本月</span>
       <span data-act="close" style="color:var(--text-3)">关闭</span>
     </div>`;
@@ -4099,70 +4179,22 @@ function renderMonthPanel(){
     if(el.classList.contains('dis')) return;
     el.onclick = (e)=>{
       e.stopPropagation();
-      const m = Number(el.dataset.m);
-      const yy = Number(el.dataset.y);
-      const start = new Date(yy, m, 1);
-      const end = new Date(yy, m+1, 0);
-      if (isSingle){
-        // 单店明细：月档直接落整月（1号~月底），终点不晚于昨天/数据末日
-        const maxEnd = state.cache && state.cache.rangeEnd ? parseD(state.cache.rangeEnd) : parseD(yesterdayYmd());
-        const realEnd = end > maxEnd ? maxEnd : end;
-        state.preset = 'month';
-        state.start = ymd(start);
-        state.end = ymd(realEnd);
-        $('#presetSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.p==='month'));
-        $('#dateWrap').classList.add('hidden');
-        $('#singleDateTxt').textContent = state.start + ' 至 ' + state.end;
-        saveSingleRange();
-        pop.classList.remove('show');
-        loadData();
-        return;
-      }
-      if (isRefund){
-        // 退款分析：选月后写回 month 档 + 起止日（终点不晚于昨天），重算退款页
-        const maxEnd = parseD(yesterdayYmd());
-        const realEnd = end > maxEnd ? maxEnd : end;
-        state.refRange = 'month';
-        state.refStart = ymd(start);
-        state.refEnd = ymd(realEnd);
-        LS.set('refRange', state.refRange);
-        LS.set('refStart', state.refStart);
-        LS.set('refEnd', state.refEnd);
-        const b = $('#refRangeSeg button[data-r="month"]');
-        if(b) b.textContent = `${yy}年${String(m+1).padStart(2,'0')}月`;
-        pop.classList.remove('show');
-        loadRefundTab();
-        return;
-      }
-      if (isExtra){
-        // 商品页：选月后落整月（1号~月底），终点不晚于已存数据的最后一天，重算商品页
-        const last = state.extraDays && state.extraDays.length ? parseD(state.extraDays[state.extraDays.length - 1]) : parseD(yesterdayYmd());
-        const realEnd = end > last ? last : start > last ? start : end;
-        state.extraRange = 'month';   // 保持「月」档高亮，和单店/退款一致
-        state.extraDStart = ymd(start);
-        state.extraDEnd = ymd(realEnd);
-        const mb = $('#extraRangeSeg button[data-r="month"]');
-        if(mb) mb.textContent = `${yy}年${String(m+1).padStart(2,'0')}月`;
-        $('#extraRangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.r === 'month'));
-        $('#extraCustomWrap').classList.remove('hidden');
-        pop.classList.remove('show');
-        loadExtraTab();
-        return;
-      }
-      const maxEnd = monthDataEnd();
-      const realEnd = end > maxEnd ? maxEnd : end;
-      state.sumStart = ymd(start);
-      state.sumEnd = ymd(realEnd);
-      $('#sumDateTxt').textContent = state.sumStart + ' 至 ' + state.sumEnd;
-      $('#btnMonth').textContent = `${yy}年${String(m+1).padStart(2,'0')}月 ▾`;
-      pop.classList.remove('show');
-      loadSummary();
+      const m = Number(el.dataset.m), yy = Number(el.dataset.y);
+      const key = yy + '-' + String(m+1).padStart(2,'0');
+      if(!(state.monthPicked instanceof Set)) state.monthPicked = new Set();
+      if(state.monthPicked.has(key)) state.monthPicked.delete(key);
+      else state.monthPicked.add(key);
+      renderMonthPanel();   // 重绘：更新勾选高亮与「确定」按钮上的计数
     };
   });
+
+  const okBtn = pop.querySelector('[data-act="ok"]');
+  if(okBtn && !okBtn.disabled) okBtn.onclick = (e)=>{ e.stopPropagation(); applyMonthPick(); };
 
   pop.querySelector('[data-act="cur"]').onclick = (e)=>{
     e.stopPropagation();
     state.monthYear = nowY;
+    state.monthPicked = new Set([nowY + '-' + String(nowM+1).padStart(2,'0')]);
     renderMonthPanel();
   };
   pop.querySelector('[data-act="close"]').onclick = (e)=>{ e.stopPropagation(); pop.classList.remove('show'); };
@@ -5465,8 +5497,8 @@ function renderExtraCols(){
     // 默认取前 7 列（首列一般是名称）
     cur = d.headers.slice(0, Math.min(7, d.headers.length));
   }
-  cur = cur.filter(h=>d.headers.includes(h));
-  if(!cur.length) cur = d.headers.slice(0, Math.min(7, d.headers.length));
+  // 不再按当前数据的列集合裁剪用户配置（切换区间/数据源后列会变，
+  // 裁剪会让用户选过的列永久丢失）；渲染层 renderExtraTable 已会跳过不存在的列。
   // 按天明细必须带「日期」列，否则同一天拆出来的多行分不清是哪天（列配置里一般没有它）
   if(d.headers.includes('日期') && !cur.includes('日期')) cur = ['日期'].concat(cur);
   state.extraCols = cur;
@@ -6331,10 +6363,12 @@ async function loadData(){
   // 先把可配指标准备好，再渲染，否则摘要会算成 0
   state.metricKeys = dailyAllKeys(d);
   ensureDailyCols(state.metricKeys);
-  if(!Array.isArray(state.cardMetrics) || !state.cardMetrics.length) state.cardMetrics = DEFAULT_CARDS.filter(k=>state.metricKeys.includes(k));
-  else state.cardMetrics = state.cardMetrics.filter(k=>state.metricKeys.includes(k));
-  if(!Array.isArray(state.compareMetrics) || !state.compareMetrics.length) state.compareMetrics = DEFAULT_COMPARE.filter(k=>state.metricKeys.includes(k));
-  else state.compareMetrics = state.compareMetrics.filter(k=>state.metricKeys.includes(k));
+  // 关键（2026-12-18）：卡片/对比指标是「用户配置」，绝不能按当前区间的列集合裁剪。
+  // 25 年老数据缺「成交金额」等新指标，切过去时会把指标从配置里删掉，
+  // 切回 26 年就再也回不来（配置弹窗保存还会写回 localStorage 永久丢失）。
+  // 显示层 renderCards/renderCompare 对没值的指标显示「—」，配置本身保持原样。
+  if(!Array.isArray(state.cardMetrics) || !state.cardMetrics.length) state.cardMetrics = DEFAULT_CARDS.slice();
+  if(!Array.isArray(state.compareMetrics) || !state.compareMetrics.length) state.compareMetrics = DEFAULT_COMPARE.slice();
 
   renderCards(d); renderCompare(d);
   renderDaily(d);
@@ -6615,9 +6649,9 @@ function updateExtraColsSummary(){
 
 function ensureDailyCols(keys){
   let cur = LS.get('dailyCols', null);
-  if(!Array.isArray(cur) || !cur.length) cur = DEFAULT_DAILY.filter(k=>keys.includes(k));
-  cur = cur.filter(k=>keys.includes(k));
-  if(!cur.length) cur = keys.slice(0, 6);
+  // 同卡片指标：用户选过的列不因某个区间缺列而被删掉（切 25 年再切回会丢列）。
+  // 从没配置过才用默认；默认值也不按当前区间裁剪，保证跨区间一致。
+  if(!Array.isArray(cur) || !cur.length) cur = DEFAULT_DAILY.slice();
   state.dailyCols = cur;
   return cur;
 }
@@ -6881,9 +6915,18 @@ function carrierDiffNote(d){
   const al = d.align;
   if (al && al.days && al.days.length) {
     const t = al.total || {自营:0,达播:0};
+    const cd = al.card || {自营:0,达播:0};
+    const un = al.unclassified || {自营:0,达播:0};
     const sg = (v)=> (v>0?'+':'') + fmtRaw(v);
-    const list = al.days.map(x=>`${x.date} 自营 ${sg(x.自营)} / 达播 ${sg(x.达播)}`).join('\n');
-    parts.push(`<span class="hint" title="罗盘「载体构成」在这几天源表缺行，或「更多账号」汇总行与具名达人重复计入，无法从明细还原；这里以「成交概览」为准把差额单列为「未归类差额」，使合计与罗盘成交金额完全一致（差 0）。载体明细本身未改动。\n\n${list}">已按罗盘成交概览校准 ${al.days.length} 天（${sg(t.自营)} / ${sg(t.达播)} 元）</span>`);
+    const cdSum = (cd.自营||0)+(cd.达播||0);
+    const unSum = (un.自营||0)+(un.达播||0);
+    const list = al.days.map(x=>`${x.date} 自营 ${sg(x.自营)}（并入商品卡 ${sg(x.自营入商品卡||0)}） / 达播 ${sg(x.达播)}（并入商品卡 ${sg(x.达播入商品卡||0)}）`).join('\n');
+    const cardDays = al.days.filter(x=>Math.abs((x.自营入商品卡||0)+(x.达播入商品卡||0))>0.005).length;
+    const unDays = al.days.length - cardDays;
+    let txt = `已按罗盘成交概览校准 ${al.days.length} 天（${sg(t.自营)} / ${sg(t.达播)} 元）`;
+    if (cardDays) txt += ` · ${cardDays} 天差额与商品卡缺口完全一致，已并入商品卡（${sg(cdSum)} 元）`;
+    if (unDays && Math.abs(unSum)>0.005) txt += ` · 其余 ${unDays} 天单列未归类差额（${sg(unSum)} 元）`;
+    parts.push(`<span class="hint" title="罗盘「载体构成」源表偶尔缺掉商品卡的明细行，但同一份导出的「成交概览 / 自营成交 / 合作成交」本身按载体类型给了商品卡成交金额。\n这里以罗盘成交概览为准校准差额：差额正好等于「罗盘商品卡 − 本表商品卡」时，直接补进商品卡（不单列未归类差额）；不等时才单列为「未归类差额」。两种处理都使合计与罗盘成交金额完全一致（差 0），载体明细本身未改动。\n\n${list}">${txt}</span>`);
   }
   if (typeof d.diff === 'number' && Math.abs(d.diff) > 0.01) {
     const v = (d.diff > 0 ? '+' : '') + d.diff.toFixed(2);

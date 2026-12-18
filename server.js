@@ -307,6 +307,7 @@ function buildCache(shopName, file, hist) {
       carrier: (full && full.carrier && full.carrier.length) ? full.carrier : (h && h.carrier) || [],
       account: (full && full.account && full.account.length) ? full.account : (h && h.account) || [],
       product: (full && full.product && full.product.length) ? full.product : (h && h.product) || [],
+      carrierGmv: (full && full.carrierGmv) || (h && h.carrierGmv) || {},
     };
     return parts;
   };
@@ -317,6 +318,11 @@ function buildCache(shopName, file, hist) {
       set(v) { ensureParts()[k] = v || []; },
     });
   }
+  Object.defineProperty(c, 'carrierGmv', {
+    enumerable: true, configurable: true,
+    get() { return ensureParts().carrierGmv; },
+    set(v) { ensureParts().carrierGmv = v || {}; },
+  });
   return c;
 }
 function saveCache(shopName, data) {
@@ -548,7 +554,7 @@ app.post('/api/login', async (req, res) => {
     try {
       release = await acquireProfile('登录', 180000);
       logTo(job, '打开浏览器，请用抖音 App 扫码登录（窗口已弹出）');
-      ctx = await launch({ headless: false, shopKey: PROFILE_KEY });
+      ctx = await launch({ headless: false, shopKey: PROFILE_KEY, big: true });
       const page = ctx.pages()[0] || await ctx.newPage();
       await page.goto('https://fxg.jinritemai.com/login/common', { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
       await page.bringToFront().catch(() => {});
@@ -711,6 +717,26 @@ function mergeDailyForData(caches) {
         bucket[f.key] = /率|占比|费比/.test(f.key)
           ? Math.round(v * 1e6) / 1e6
           : Math.round(v * 100) / 100;
+      }
+    }
+  }
+  return out;
+}
+
+/** 多店合并「罗盘成交概览的载体拆分」（carrierGmv）：同一天各店同载体金额相加 */
+function mergeCarrierGmvForData(caches) {
+  const out = {};
+  const scopes = ['全店', '自营', '合作(达播)'];
+  for (const cache of caches) {
+    for (const [date, byScope] of Object.entries(cache.carrierGmv || {})) {
+      const day = out[date] = out[date] || {};
+      for (const sc of scopes) {
+        const m = byScope[sc];
+        if (!m) continue;
+        const bucket = day[sc] = day[sc] || {};
+        for (const [k, v] of Object.entries(m)) {
+          if (typeof v === 'number' && isFinite(v)) bucket[k] = (bucket[k] || 0) + v;
+        }
       }
     }
   }
@@ -1842,7 +1868,7 @@ function carrierCacheFor(names) {
         carrier.push({ ...r, douyinId: r.douyinId ? (realNames[i] + '\u0001' + r.douyinId) : '' });
       }
     }
-    cache = { ...caches[0], carrier, daily: mergeDailyForData(caches) };
+    cache = { ...caches[0], carrier, daily: mergeDailyForData(caches), carrierGmv: mergeCarrierGmvForData(caches) };
   }
   return { cache, realNames, caches, missingShops: names.filter(n => !realNames.includes(n)) };
 }
@@ -4761,7 +4787,7 @@ app.post('/api/workers/open', async (req, res) => {
     try {
       release = await acquireProfile('人工处理:' + key, 10 * 60 * 1000, key);
       logTo(job, `打开浏览器（会话 ${key}），窗口会一直留着`);
-      ctx = await launch({ headless: false, shopKey: key });
+      ctx = await launch({ headless: false, shopKey: key, big: true });
       const page = ctx.pages()[0] || await ctx.newPage();
       await page.goto('https://compass.jinritemai.com/shop', { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
       await page.bringToFront().catch(() => {});
@@ -4835,7 +4861,7 @@ app.post('/api/login-worker', async (req, res) => {
     try {
       release = await acquireProfile('登录:' + key, 180000, key);
       logTo(job, `打开浏览器（会话 ${key}），请用抖音 App 扫码`);
-      ctx = await launch({ headless: false, shopKey: key });
+      ctx = await launch({ headless: false, shopKey: key, big: true });
       const page = ctx.pages()[0] || await ctx.newPage();
       await page.goto('https://fxg.jinritemai.com/login/common', { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
       await page.bringToFront().catch(() => {});

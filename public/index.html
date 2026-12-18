@@ -292,8 +292,9 @@
   .mpHead button:disabled{color:#d0d5dd;cursor:not-allowed;background:none}
   .mpGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .mpGrid .m{padding:8px 0;text-align:center;border-radius:6px;font-size:12.5px;cursor:pointer;
-    color:var(--text);transition:.12s}
+    color:var(--text);transition:.12s;user-select:none;-webkit-user-select:none}
   .mpGrid .m:hover{background:#f2f4f7}
+  .monthPop.dragging .mpGrid .m{cursor:crosshair}
   .mpGrid .m.on{background:var(--brand);color:#fff;font-weight:600}
   .mpGrid .m.on:hover{background:var(--brand)}
   .mpGrid .m.dis{color:#c4c9d1;cursor:not-allowed}
@@ -4051,6 +4052,7 @@ function initMonthPicked(){
   else if(t === 'extra'){ s0 = state.extraDStart; e0 = state.extraDEnd; }
   else { s0 = state.sumStart; e0 = state.sumEnd; }
   state.monthPicked = new Set();
+  state.monthPickDirty = false;   // 首次拖选会替换预选区间；之后拖选再加选（跨年累加）
   if(!s0 || !e0) return;
   const a = parseD(s0), z = parseD(e0);
   if(!a || !z || a > z) return;
@@ -4163,7 +4165,7 @@ function renderMonthPanel(){
       <button data-y="1" ${canNext?'':'disabled'}>›</button>
     </div>
     <div class="mpGrid">${cells.join('')}</div>
-    <div class="mpTip">可多选：点月份勾选，再点确定。区间 = 最早月1号 ~ 最晚月底（含中间月份）。</div>
+    <div class="mpTip">按住鼠标拖过月份即可多选（可翻年继续加选）；单击勾选/取消；双击某月直接单选并生效。</div>
     <div class="mpFoot">
       <button class="mpOK" data-act="ok" ${(state.monthPicked&&state.monthPicked.size)?'':'disabled'}>确定${(state.monthPicked&&state.monthPicked.size)?'（已选 '+state.monthPicked.size+' 个月）':''}</button>
       <span data-act="cur">回到本月</span>
@@ -4175,26 +4177,108 @@ function renderMonthPanel(){
     b.onclick = (e)=>{ e.stopPropagation(); state.monthYear = y + Number(b.dataset.y); renderMonthPanel(); };
   });
 
+  /*
+   * 月份选择交互（2026-12-18 用户要求）：
+   *   按住鼠标拖过连续月份 → 多选（区间份并入已选，翻年后再拖可以继续跨年加选）
+   *   单击某月 → 勾选/取消
+   *   双击某月 → 直接单选该月并立即生效
+   * 选中状态只改 class/按钮文字，不整块重绘：重绘会替换 DOM，双击（dblclick）就触发不了。
+   */
+  const picked = () => {
+    if(!(state.monthPicked instanceof Set)) state.monthPicked = new Set();
+    return state.monthPicked;
+  };
+  const keyOf = (el) => el.dataset.y + '-' + String(Number(el.dataset.m)+1).padStart(2,'0');
+  const syncUI = () => {
+    pop.querySelectorAll('.mpGrid .m').forEach(el=>{
+      if(el.classList.contains('dis')) return;
+      el.classList.toggle('on', picked().has(keyOf(el)));
+    });
+    const ok = pop.querySelector('[data-act="ok"]');
+    if(ok){
+      const n = picked().size;
+      ok.disabled = !n;
+      ok.textContent = '确定' + (n ? `（已选 ${n} 个月）` : '');
+    }
+  };
+  const addRange = (aKey, bKey) => {
+    const [ay, am] = aKey.split('-').map(Number), [by, bm] = bKey.split('-').map(Number);
+    const ia = ay * 12 + (am - 1), ib = by * 12 + (bm - 1);
+    const lo = Math.min(ia, ib), hi = Math.max(ia, ib);
+    const set = picked();
+    for(let i = lo; i <= hi; i++){
+      const yy = Math.floor(i / 12), mm = i % 12 + 1;
+      set.add(`${yy}-${String(mm).padStart(2,'0')}`);
+    }
+  };
+
+  let drag = null;
+  const onMove = (ev) => {
+    if(!drag) return;
+    const t = document.elementFromPoint(ev.clientX, ev.clientY);
+    const cell = t && t.closest ? t.closest('#monthPop .mpGrid .m') : null;
+    if(!cell || cell.classList.contains('dis')) return;
+    const k = keyOf(cell);
+    if(k === drag.anchor) return;
+    if(!drag.moved){
+      drag.moved = true;
+      // 打开面板后第一次拖选 = 重新选一段区间（不把原来的预选月份混进来）；
+      // 之后翻年再拖选则继续追加，支持跨年多选。
+      if(!state.monthPickDirty){
+        picked().clear();
+        state.monthPickDirty = true;
+      }
+    }
+    drag.last = k;
+    addRange(drag.anchor, k);
+    syncUI();
+  };
+  const onUp = () => {
+    if(!drag) return;
+    const d = drag; drag = null;
+    pop.classList.remove('dragging');
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    if(!d.moved){
+      const set = picked();
+      if(set.has(d.anchor)) set.delete(d.anchor); else set.add(d.anchor);
+      state.monthPickDirty = true;
+      syncUI();
+    }
+  };
+
   pop.querySelectorAll('.mpGrid .m').forEach(el=>{
     if(el.classList.contains('dis')) return;
-    el.onclick = (e)=>{
+    el.onmousedown = (e)=>{
+      if(e.button !== 0) return;
+      e.preventDefault();
       e.stopPropagation();
-      const m = Number(el.dataset.m), yy = Number(el.dataset.y);
-      const key = yy + '-' + String(m+1).padStart(2,'0');
-      if(!(state.monthPicked instanceof Set)) state.monthPicked = new Set();
-      if(state.monthPicked.has(key)) state.monthPicked.delete(key);
-      else state.monthPicked.add(key);
-      renderMonthPanel();   // 重绘：更新勾选高亮与「确定」按钮上的计数
+      drag = { anchor: keyOf(el), moved: false, last: keyOf(el) };
+      pop.classList.add('dragging');
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    };
+    el.ondblclick = (e)=>{
+      e.preventDefault();
+      e.stopPropagation();
+      drag = null;
+      pop.classList.remove('dragging');
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      state.monthPicked = new Set([keyOf(el)]);
+      state.monthPickDirty = false;
+      applyMonthPick();   // 双击 = 只选这一个月，直接生效
     };
   });
 
   const okBtn = pop.querySelector('[data-act="ok"]');
-  if(okBtn && !okBtn.disabled) okBtn.onclick = (e)=>{ e.stopPropagation(); applyMonthPick(); };
+  if(okBtn) okBtn.onclick = (e)=>{ e.stopPropagation(); if(picked().size) applyMonthPick(); };
 
   pop.querySelector('[data-act="cur"]').onclick = (e)=>{
     e.stopPropagation();
     state.monthYear = nowY;
     state.monthPicked = new Set([nowY + '-' + String(nowM+1).padStart(2,'0')]);
+    state.monthPickDirty = false;
     renderMonthPanel();
   };
   pop.querySelector('[data-act="close"]').onclick = (e)=>{ e.stopPropagation(); pop.classList.remove('show'); };

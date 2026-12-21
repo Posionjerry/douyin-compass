@@ -1,7 +1,7 @@
 {
-  "version": "1.1.7",
-  "notes": "1. 月份选择器交互优化：按住鼠标拖过月份即可多选连续区间，翻年后再拖选可跨年累加\n2. 双击某个月份直接单选该月并立即生效，不用再点确定\n3. 单击月份仍可勾选/取消；「确定」按钮实时显示已选月份数",
-  "commit": "d88ac883b460a47d2a36e3f2e2759689ea08ce93",
+  "version": "1.1.8",
+  "notes": "1. 载体成交导出升级：一份 Excel 同时包含「按月汇总」和「按天明细」；多店导出为「合计-按月 / 合计-按天」+ 每店各两张\n2. 单店明细用月份面板选完日期后立即刷新卡片、对比、每日明细和载体成交，不用再点其他按钮\n3. 修复导出完成提示条「打开文件」无反应：改为可返回结果的调用，成功/失败都有提示；打开后自动把对应 WPS/Excel 窗口带到前台，窗口没出现会自动兜底重开",
+  "commit": "8ee62b70f60509e364cbd67dba219689352e08dc",
   "files": [
     "server.js",
     "package.json",
@@ -49,8 +49,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@d88ac883b460a47d2a36e3f2e2759689ea08ce93",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/d88ac883b460a47d2a36e3f2e2759689ea08ce93"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@8ee62b70f60509e364cbd67dba219689352e08dc",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/8ee62b70f60509e364cbd67dba219689352e08dc"
   ],
-  "builtAt": "2026-12-18"
+  "builtAt": "2026-12-21"
 }

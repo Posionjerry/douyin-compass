@@ -26,7 +26,7 @@ const dataBackup = require('./lib/dataBackup');
 const { saveDaily, loadDaily, listDates, loadRange, inferDataDate, summarize, summarizeTotal } = require('./lib/extraDaily');
 const refundLib = require('./lib/refund');
 const { CARRIER_METRICS, carrierPivot } = require('./lib/carrier');
-const { buildCarrierAoa, styleCarrierSheet } = require('./lib/carrierExport');
+const { buildCarrierAoa, buildCarrierMonthlyAoa, styleCarrierSheet } = require('./lib/carrierExport');
 const exportArchive = require('./lib/exportArchive');
 exportArchive.init(ROOT);
 // 飞瓜（第三方参考数据）：node 直连飞瓜 MCP，抓单场直播的流量/投放/商品明细
@@ -1949,37 +1949,65 @@ app.get('/api/carrier-daily-export', (req, res) => {
   const s = start || caches.map(c => c.meta && c.meta.rangeStart).filter(Boolean).sort()[0] || cache.meta.rangeStart;
   const e = end || caches.map(c => c.meta && c.meta.rangeEnd).filter(Boolean).sort().pop() || cache.meta.rangeEnd;
   const metric = CARRIER_METRICS.includes(req.query.metric) ? req.query.metric : '成交金额';
-  const { aoa, moneyFrom, isPctCol, dates, empty, isRatio } = buildCarrierAoa(cache, s, e, shopLabel, metric);
-  if (empty) return res.status(404).send('该区间没有载体数据');
-
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  styleCarrierSheet(ws, moneyFrom, isPctCol, dates, isRatio);
+  // 默认同时导出「按月汇总」+「按天明细」两张表（用户两个都要）；
+  // 旧链接若显式带 group=month / group=day 仍兼容，只导出对应那一张。
+  const group = String(req.query.group || 'both');
+  const wantMonth = group !== 'day';
+  const wantDay = group !== 'month';
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, multi ? '合计' : '载体构成');
+  const safeSheet = (raw, fallback) => (String(raw || '').replace(/[\\/*?:\[\]]/g, '_').slice(0, 31) || fallback);
+  let dayCount = 0, monthCount = 0;
+
+  /** 往工作簿追加某个口径/店铺的按月与按天表；返回是否有表加入 */
+  const addTables = (c, titleLabel, sheetBase, combined) => {
+    let added = false;
+    if (wantMonth) {
+      const one = buildCarrierMonthlyAoa(c, s, e, titleLabel, metric);
+      if (!one.empty) {
+        const ws = XLSX.utils.aoa_to_sheet(one.aoa);
+        styleCarrierSheet(ws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio);
+        const nm = combined ? '合计-按月' : (multi ? safeSheet(sheetBase + '-按月', '按月') : '按月汇总');
+        XLSX.utils.book_append_sheet(wb, ws, nm);
+        monthCount = Math.max(monthCount, one.dates.length);
+        added = true;
+      }
+    }
+    if (wantDay) {
+      const one = buildCarrierAoa(c, s, e, titleLabel, metric);
+      if (!one.empty) {
+        const ws = XLSX.utils.aoa_to_sheet(one.aoa);
+        styleCarrierSheet(ws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio);
+        const nm = combined ? '合计-按天' : (multi ? safeSheet(sheetBase + '-按天', '按天') : '按天明细');
+        XLSX.utils.book_append_sheet(wb, ws, nm);
+        dayCount = Math.max(dayCount, one.dates.length);
+        added = true;
+      }
+    }
+    return added;
+  };
+
+  if (!addTables(cache, shopLabel, '合计', multi)) {
+    return res.status(404).send('该区间没有载体数据');
+  }
 
   /**
-   * 多店导出：第一张是合计，后面按勾选顺序每店一张独立 sheet（2026-12-15 用户要求）。
-   * 单店不追加，避免和第一张重复。
-   * 每店用它自己的 cache 调 buildCarrierAoa，口径（含未归类差额/比率重算）和页面上完全一致；
+   * 多店导出：先合计（按月 + 按天），后面按勾选顺序每店两张独立 sheet（按月 / 按天）。
+   * 单店不追加，避免和前面重复。
+   * 每店用它自己的 cache 调 buildCarrierAoa / buildCarrierMonthlyAoa，口径（含未归类差额/比率重算）和页面上完全一致；
    * 某店该区间没数据时跳过，不生成空 sheet。
    */
   if (multi) {
     for (let i = 0; i < caches.length; i++) {
-      const one = buildCarrierAoa(caches[i], s, e, realNames[i], metric);
-      if (one.empty) continue;
-      const sws = XLSX.utils.aoa_to_sheet(one.aoa);
-      styleCarrierSheet(sws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio);
-      // Excel sheet 名 ≤31 字符且不能含 \/*?:[]，店名都合规，仍做一次清洗兜底
-      const safe = realNames[i].replace(/[\\/*?:\[\]]/g, '_').slice(0, 31) || `店铺${i + 1}`;
-      XLSX.utils.book_append_sheet(wb, sws, safe);
+      const base = realNames[i].replace(/[\\/*?:\[\]]/g, '_').slice(0, 26) || `店铺${i + 1}`;
+      addTables(caches[i], realNames[i], base, false);
     }
   }
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   const fn = `载体构成_${shopLabel}_${s}_${e}${metric === '成交金额' ? '' : '_' + metric}.xlsx`.replace(/[\\/:*?"<>|]/g, '_');
   sendExport(res, {
     buf, fname: fn, kind: 'sales', label: '载体构成',
-    range: `${s}~${e}`, rows: dates.length,
+    range: `${s}~${e}`, rows: dayCount || monthCount || 1,
   });
 });
 

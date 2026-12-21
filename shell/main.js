@@ -10,6 +10,7 @@
 const { app, BrowserWindow, shell, Menu, dialog, ipcMain, session, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { spawn } = require('child_process');
 
 const BASE = path.join(__dirname, '..');
 const PORT = process.env.DC_PORT || '5178';
@@ -157,12 +158,70 @@ ipcMain.on('dc-open-download', (e, arg) => {
   if (fs.existsSync(target)) shell.showItemInFolder(target);
   else shell.openPath(app.getPath('downloads'));
 });
-ipcMain.on('dc-open-file', (e, target) => {
-  if (target && fs.existsSync(target)) {
-    shell.openPath(target).then(err => { if (err) log('open file failed: ' + err); });
-  } else {
-    shell.openPath(app.getPath('downloads'));
+/**
+ * shell.openPath 有时会返回成功（错误串为空），但 WPS/Excel 只在后台新建标签、没把窗口带到前台，
+ * 或者 WPS 没真正载入文件——用户表现为「点了打开文件但没打开」。
+ * 这里在打开后异步用 PowerShell 等一下窗口出现并激活到前台；若几秒内窗口仍没出现，再用
+ * Explorer 打开一次兜底。整个过程不阻塞页面、结果写 boot.log 方便排查。
+ */
+function activateOpenedFile(filePath) {
+  if (process.platform !== 'win32') return;
+  const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+  const ps = `
+$name = ${q(path.basename(filePath))};
+$file = ${q(filePath)};
+function Find-Win {
+  Get-Process -ErrorAction SilentlyContinue | Where-Object {
+    $_.MainWindowTitle -and $_.MainWindowTitle.Contains($name)
+  } | Select-Object -First 1
+}
+$p = $null;
+for ($i = 0; $i -lt 16; $i++) { $p = Find-Win; if ($p) { break }; Start-Sleep -Milliseconds 250 }
+if (-not $p) {
+  Start-Process -FilePath $file -ErrorAction SilentlyContinue
+  for ($i = 0; $i -lt 24; $i++) { Start-Sleep -Milliseconds 250; $p = Find-Win; if ($p) { break } }
+}
+if ($p) {
+  try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
+  Write-Output ("activated:" + $p.ProcessName + ":" + $p.Id)
+} else { Write-Output "not-found" }
+`;
+  try {
+    const b64 = Buffer.from(ps, 'utf16le').toString('base64');
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', b64],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    child.stdout.on('data', d => { out += String(d); });
+    child.on('close', code => log('open file activate -> ' + out.trim() + ' code=' + code));
+    child.on('error', err => log('open file activate error: ' + err.message));
+  } catch (e) { log('open file activate spawn failed: ' + e.message); }
+}
+
+ipcMain.handle('dc-open-file', async (e, target) => {
+  const raw = String(target || '').trim();
+  // 完整路径直接用；只传了文件名时按「下载」目录拼接（与打开文件夹的兼容逻辑一致）
+  const p = raw && path.isAbsolute(raw) ? raw : path.join(app.getPath('downloads'), raw);
+  log('open file request -> ' + p);
+  if (raw && fs.existsSync(p)) {
+    try {
+      const err = await shell.openPath(p);
+      log('open file result -> ' + (err ? 'ERR ' + err : 'ok'));
+      if (!err) {
+        activateOpenedFile(p);
+        return { ok: true, path: p };
+      }
+      // 系统没有默认程序 / 打开失败：至少定位到文件，并返回原因给页面提示
+      shell.showItemInFolder(p);
+      return { ok: false, error: err, path: p };
+    } catch (ex) {
+      log('open file exception: ' + ex.message);
+      shell.showItemInFolder(p);
+      return { ok: false, error: ex.message || '打开失败', path: p };
+    }
   }
+  log('open file missing -> ' + p);
+  shell.openPath(app.getPath('downloads'));
+  return { ok: false, error: '文件不存在，已打开下载文件夹', path: p };
 });
 
 /**

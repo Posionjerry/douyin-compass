@@ -12,6 +12,6 @@ contextBridge.exposeInMainWorld('dcDesktop', {
   onDownloadDone: (cb) => ipcRenderer.on('dc-download-done', (e, info) => cb(info)),
   // 让主进程在资源管理器里定位并选中刚下载的导出文件
   openDownload: (name) => ipcRenderer.send('dc-open-download', name),
-  // 让主进程用系统默认程序直接打开刚下载的导出文件（Excel/WPS）
-  openFile: (path) => ipcRenderer.send('dc-open-file', path),
+  // 让主进程用系统默认程序直接打开刚下载的导出文件（Excel/WPS），返回 { ok, error } 供页面提示
+  openFile: (path) => ipcRenderer.invoke('dc-open-file', path),
 });

@@ -1846,7 +1846,7 @@
         <label class="hint" for="carrierMetric" style="margin-right:6px">指标</label>
         <select id="carrierMetric" title="对应罗盘「载体/账号构成 → 指标配置」，切换后表格和导出一致"
           style="font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;font-family:inherit;margin-right:8px"></select>
-        <button class="sm" id="btnCarrierExport">导出 Excel</button>
+        <button class="sm" id="btnCarrierExport" title="导出的 Excel 同时包含「按月汇总」和「按天明细」两张表">导出 Excel</button>
       </div>
       <div class="panel-b" id="carrierBody" style="max-height:70vh"><table id="carrierTable"><thead></thead><tbody></tbody></table></div>
     </div>
@@ -3186,11 +3186,18 @@ function showDownloadDone(info){
 (function(){
   const box=$('#dlDone'); if(!box) return;
   $('#dlDoneClose').onclick=()=>{box.hidden=true;};
-  $('#dlOpenFile').onclick=()=>{
-    if(window.dcDesktop && window.dcDesktop.openFile){
-      window.dcDesktop.openFile(box._path || $('#dlDoneName').textContent);
-    } else {
+  $('#dlOpenFile').onclick = async ()=>{
+    const target = box._path || $('#dlDoneName').textContent;
+    if(!(window.dcDesktop && window.dcDesktop.openFile)){
       toast('桌面版才能直接打开文件');
+      return;
+    }
+    try{
+      const r = await window.dcDesktop.openFile(target);
+      if(r && r.ok === false) toast('打开文件失败：' + (r.error || '请到下载文件夹手动打开'));
+      else if(r && r.ok) toast('已用系统默认程序打开文件');
+    }catch(e){
+      toast('打开文件失败：' + (e && e.message ? e.message : '请到下载文件夹手动打开'));
     }
   };
   $('#dlOpenFolder').onclick=async ()=>{
@@ -4094,6 +4101,7 @@ function applyMonthPick(){
     $('#singleDateTxt').textContent = state.start + ' 至 ' + state.end;
     saveSingleRange();
     const b = $('#presetSeg button[data-p="month"]'); if(b) b.textContent = label;
+    loadData();   // 选完月份立即刷新卡片 / 对比 / 每日明细 / 载体成交，不用再点别的按钮
   } else if(isRefund){
     const maxEnd = parseD(yesterdayYmd());
     const realEnd = end > maxEnd ? maxEnd : end;
@@ -7027,7 +7035,7 @@ $('#carrierMetric').onchange = (e) => {
 };
 
 // 载体构成导出：跟表格同一个数据源（/api/carrier-daily 用同一套聚合），
-// 布局也跟屏幕一致——单日导出「载体 × 口径 × 占比」，多日导出「项目 × 日期」。
+// 导出的 Excel 同时包含「按月汇总」和「按天明细」两张表（多店则是合计 + 每店各两张）。
 $('#btnCarrierExport').onclick = () => {
   if(!state.start || !state.end) return toast('请先选择日期区间');
   // 必须带上当前勾选的店铺：以前不传，后端只认「当前激活店铺」，

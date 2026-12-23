@@ -1,7 +1,7 @@
 {
-  "version": "1.1.8",
-  "notes": "1. 载体成交导出升级：一份 Excel 同时包含「按月汇总」和「按天明细」；多店导出为「合计-按月 / 合计-按天」+ 每店各两张\n2. 单店明细用月份面板选完日期后立即刷新卡片、对比、每日明细和载体成交，不用再点其他按钮\n3. 修复导出完成提示条「打开文件」无反应：改为可返回结果的调用，成功/失败都有提示；打开后自动把对应 WPS/Excel 窗口带到前台，窗口没出现会自动兜底重开",
-  "commit": "8ee62b70f60509e364cbd67dba219689352e08dc",
+  "version": "1.2.0",
+  "notes": "1. 新增「NET」页签：导入 AS Daily Report（EC 表 6 家抖音店 _Total NET 与每日 Gross÷1.13），按报表月份分别保存（同月覆盖、跨月保留）\n2. NET 支持拖拽/多选批量导入，数据无变动自动跳过不覆盖；支持店铺勾选与排序、日期区间/快捷（昨日/近7天/近30天/日/周/本月▾月份多选）\n3. NET 无数据日期：日历灰显不可选，表格/提示条/导出 Excel 标注「无数据」；支持导出「每日 NET + 月汇总」两张表\n4. NET 接入数据备份：类型统计、按月筛选、导出/导入同月覆盖跨月保留；备份导入与 NET 导入一致，无变动文件跳过不覆盖\n5. 登录状态：识别「请选择您的身份」登录页为登录失效并提示重新登录；修复「需验证」误报与重新检查不生效；自动检查不误改已登录会话\n6. 载体成交导出增加「占比」列；日期选择器无数据日期统一灰显；NET 摘要卡片文案精简",
+  "commit": "660b80bd7b198ea530c53ff201b1652d6de535f6",
   "files": [
     "server.js",
     "package.json",
@@ -30,6 +30,7 @@
     "lib/manualFetch.js",
     "lib/metricConfig.js",
     "lib/metrics.js",
+    "lib/netReport.js",
     "lib/paths.js",
     "lib/profileLock.js",
     "lib/refund.js",
@@ -49,8 +50,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@8ee62b70f60509e364cbd67dba219689352e08dc",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/8ee62b70f60509e364cbd67dba219689352e08dc"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@660b80bd7b198ea530c53ff201b1652d6de535f6",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/660b80bd7b198ea530c53ff201b1652d6de535f6"
   ],
-  "builtAt": "2026-12-21"
+  "builtAt": "2026-12-23"
 }

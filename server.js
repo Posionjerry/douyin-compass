@@ -19,12 +19,13 @@ const { parseGeneric } = require('./lib/genericExcel');
 const { manualFetch, confirmManual } = require('./lib/manualFetch');
 const { fetchHistoryByApi } = require('./lib/historyApi');
 const { acquire: acquireProfile, current: lockHolder } = require('./lib/profileLock');
-const { launch, profilePath, detectBrowsers, hasCaptcha } = require('./lib/browser');
+const { launch, profilePath, detectBrowsers, hasCaptcha, detectLoginPage } = require('./lib/browser');
 const { APP_ROOT: ROOT } = require('./lib/paths');
 const { buildDailyWorkbook, saveDailyArchive, archiveDir, yearStart, todayStr } = require('./lib/archive');
 const dataBackup = require('./lib/dataBackup');
 const { saveDaily, loadDaily, listDates, loadRange, inferDataDate, summarize, summarizeTotal } = require('./lib/extraDaily');
 const refundLib = require('./lib/refund');
+const netReport = require('./lib/netReport');
 const { CARRIER_METRICS, carrierPivot } = require('./lib/carrier');
 const { buildCarrierAoa, buildCarrierMonthlyAoa, styleCarrierSheet } = require('./lib/carrierExport');
 const exportArchive = require('./lib/exportArchive');
@@ -562,10 +563,15 @@ app.post('/api/login', async (req, res) => {
       const t0 = Date.now();
       let ok = false;
       while (Date.now() - t0 < 8 * 60 * 1000) {
-        if (!/\/login/.test(page.url())) { ok = true; break; }
+        if (!/\/login/.test(page.url())) {
+          // 扫码后可能落到罗盘「请选择您的身份」页，那还不算登录完成
+          await page.waitForTimeout(1200);
+          const lp = await detectLoginPage(page);
+          if (!lp.hit) { ok = true; break; }
+        }
         await page.waitForTimeout(2000);
       }
-      if (!ok) throw new Error('登录超时');
+      if (!ok) throw new Error('登录超时（仍停在登录/身份选择页）');
 
       logTo(job, '登录成功，读取可切换店铺列表 ...');
       await page.goto('https://compass.jinritemai.com/shop', { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
@@ -1966,7 +1972,7 @@ app.get('/api/carrier-daily-export', (req, res) => {
       const one = buildCarrierMonthlyAoa(c, s, e, titleLabel, metric);
       if (!one.empty) {
         const ws = XLSX.utils.aoa_to_sheet(one.aoa);
-        styleCarrierSheet(ws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio);
+        styleCarrierSheet(ws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio, one.pctCol);
         const nm = combined ? '合计-按月' : (multi ? safeSheet(sheetBase + '-按月', '按月') : '按月汇总');
         XLSX.utils.book_append_sheet(wb, ws, nm);
         monthCount = Math.max(monthCount, one.dates.length);
@@ -1977,7 +1983,7 @@ app.get('/api/carrier-daily-export', (req, res) => {
       const one = buildCarrierAoa(c, s, e, titleLabel, metric);
       if (!one.empty) {
         const ws = XLSX.utils.aoa_to_sheet(one.aoa);
-        styleCarrierSheet(ws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio);
+        styleCarrierSheet(ws, one.moneyFrom, one.isPctCol, one.dates, one.isRatio, one.pctCol);
         const nm = combined ? '合计-按天' : (multi ? safeSheet(sheetBase + '-按天', '按天') : '按天明细');
         XLSX.utils.book_append_sheet(wb, ws, nm);
         dayCount = Math.max(dayCount, one.dates.length);
@@ -4822,13 +4828,17 @@ app.post('/api/workers/open', async (req, res) => {
       logTo(job, '如果有「请完成下列验证」的滑块，请在窗口里拖一下；拖完把窗口关掉即可（不需要点别的）');
       const t0 = Date.now();
       let lastCap = false;
+      let lastLoginPage = false;
       // 边等边实时盯这个「你正在操作的」有头窗口：一旦滑块消失就记下来。
       // 关键：不再关窗后另开一个「无头」浏览器去复检——
       // 那个无头浏览器是另一套浏览器指纹，抖音会再次把它当成机器弹滑块，
       // 于是「刚验完又提示需验证」的死循环就是它造成的。直接读你手头这个窗口最准，也不额外触发风控。
       try {
         while (Date.now() - t0 < 15 * 60 * 1000) {
-          try { lastCap = await hasCaptcha(page); }
+          try {
+            lastCap = await hasCaptcha(page);
+            lastLoginPage = (await detectLoginPage(page)).hit;
+          }
           catch (e) { if (/has been closed|Target closed/i.test(String(e.message || ''))) break; }
           if (page.isClosed()) break;
           await page.waitForTimeout(2000);
@@ -4843,7 +4853,16 @@ app.post('/api/workers/open', async (req, res) => {
 
       // 基于你刚操作的窗口判断成败：关窗时页面已无滑块 = 验证成功，直接恢复该会话；
       // 否则维持「需验证」状态，但绝不再开无头浏览器复检（避免雪上加霜又弹一次）。
-      if (!lastCap) {
+      if (lastLoginPage) {
+        // 窗口关闭时还停在登录/身份选择页：「请重新登录」而不是当验证成功放行
+        setLoginResult(key, {
+          ok: false, state: 'expired',
+          reason: '窗口停在登录页（请选择您的身份），登录态已失效，需要重新登录',
+          at: Date.now(), ms: 0,
+        });
+        job.result = { key, recheck: { ok: false, state: 'expired', reason: '窗口停在登录页，需要重新登录' } };
+        logTo(job, '❌ 窗口关闭时仍停在登录/身份选择页：需要重新登录（扫码）');
+      } else if (!lastCap) {
         setLoginResult(key, { ok: true, state: 'ok', reason: '已在窗口中完成人工验证', at: Date.now(), ms: 0 });
         job.result = { key, recheck: { ok: true, state: 'ok', reason: '已在窗口中完成人工验证' } };
         logTo(job, '✅ 验证成功：窗口关闭时页面已无滑块验证，已恢复该会话');
@@ -4897,10 +4916,14 @@ app.post('/api/login-worker', async (req, res) => {
       const t0 = Date.now();
       let ok = false;
       while (Date.now() - t0 < 8 * 60 * 1000) {
-        if (!/\/login/.test(page.url())) { ok = true; break; }
+        if (!/\/login/.test(page.url())) {
+          await page.waitForTimeout(1200);
+          const lp = await detectLoginPage(page);
+          if (!lp.hit) { ok = true; break; }
+        }
         await page.waitForTimeout(2000);
       }
-      if (!ok) throw new Error('登录超时');
+      if (!ok) throw new Error('登录超时（仍停在登录/身份选择页）');
 
       logTo(job, '登录成功，验证能否读取店铺 ...');
       await page.goto('https://compass.jinritemai.com/shop', { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
@@ -6192,18 +6215,38 @@ async function runLoginCheck(opts = {}) {
     compass: { ...((prev && prev.results && prev.results.compass) || {}) },
     competitor: (prev && prev.results && prev.results.competitor) || null,
   };
+  const auto = !!opts.auto;     // 启动时自动检查：保守，不拿无头浏览器的偶发滑块当结论
+  const force = !!opts.force;   // 用户点「重新检查 / 立即检查」：强制重探所有启用会话
 
   (async () => {
     for (const key of keys) {
-      // 已是「需验证」状态的会话不要再自动开无头浏览器复探：那个无头窗口会再次被风控弹滑块，
-      // 反而把「需验证」坐实、形成每 2 小时复探一次的死循环。这类会话交给「打开窗口验证」处理。
       const lastState = out.compass[key];
-      if (lastState && lastState.state === 'captcha') {
-        loginActive.done++;
-        continue;
+      if (auto && lastState && !force) {
+        const stt = lastState.state;
+        // probeCompass 旧结果可能没有 at：回退用状态文件 ts（上次写入时间），避免当成 1970 年而每次重探
+        const ref = loadLoginState();
+        const refTs = Number(lastState.at || (ref && ref.ts) || 0);
+        // 会话已 ok 且 24 小时内确认过：自动检查不再重复开无头浏览器（避免无头指纹被误判成滑块）
+        if (stt === 'ok' && refTs && Date.now() - refTs < 24 * 3600 * 1000) {
+          loginActive.done++; continue;
+        }
+        // 「需验证」状态：10 分钟内不重复自动开无头复探，避免越探越频繁；
+        // 超过 10 分钟允许复验一次（可能是之前误判/早已恢复，实际进去并不需要验证）
+        if (stt === 'captcha' && refTs && Date.now() - refTs < 10 * 60 * 1000) {
+          loginActive.done++; continue;
+        }
       }
       loginActive.current = '罗盘 · ' + key;
       const r = await require('./lib/loginCheck').probeCompass(key);
+      if (r && !r.at) r.at = Date.now();   // 记下检测时间，后续自动检查的节流/aging 都靠它
+      // 自动检查时：原本 ok 的会话被无头浏览器偶发弹滑块/报错，不直接改成「需验证」；
+      // 真正被滑块拦住会在抓取任务里经 noteCaptcha 记上，避免「实际进去不用验证却每次弹红条」。
+      if (auto && !force && lastState && lastState.state === 'ok'
+          && r && ['captcha', 'error', 'busy', 'unknown'].includes(r.state)) {
+        console.log('[登录检查] 自动探测忽略不确定结果：' + key + ' -> ' + r.state + '（保留已登录）');
+        loginActive.done++;
+        continue;
+      }
       out.compass[key] = r;
       loginActive.done++;
       loginResults = out;
@@ -6268,8 +6311,12 @@ app.get('/api/logins', (req, res) => {
 });
 
 app.post('/api/logins/check', (req, res) => {
-  const keys = Array.isArray((req.body || {}).keys) ? req.body.keys : null;
-  runLoginCheck({ keys, includeCompetitor: true }).then(r => res.json(r)).catch(e => res.status(500).json({ error: e.message }));
+  const body = req.body || {};
+  const keys = Array.isArray(body.keys) ? body.keys : null;
+  // 用户主动点检查：force 默认 true（真正重新探测，包括之前标成「需验证」的会话）；
+  // 只有显式传 force:false 才按自动模式的保守规则处理
+  const force = body.force !== false;
+  runLoginCheck({ keys, includeCompetitor: true, force }).then(r => res.json(r)).catch(e => res.status(500).json({ error: e.message }));
 });
 
 app.post('/api/logins/config', (req, res) => {
@@ -6287,18 +6334,19 @@ function scheduleStartupLoginCheck() {
     // 每次启动都开 6 个无头窗口，很容易被罗盘风控弹滑块（实测踩过）
     const st = loadLoginState();
     if (st && st.ts && (Date.now() - st.ts) < 2 * 3600 * 1000) {
-      // 只有「真的被踢回登录页(expired)」或竞品站未登录才急着复探；
-      // 「需验证(captcha)」不算——复探会再开 6 个无头窗口，把滑块越探越勤，正是「一直弹」的元凶之一。
+      // 只有「真的被踢回登录页(expired)」或竞品站异常未登录才急着复探；
+      // 「需验证(captcha)」不算（无头复探会越探越勤）；竞品「已让出(released)」是用户主动操作，也不算异常。
       const c = (st.results && st.results.compass) || {};
-      const expired = Object.values(c).some(r => r && r.state === 'expired')
-        || !(st.results && st.results.competitor && st.results.competitor.ok);
+      const comp = st.results && st.results.competitor;
+      const compFine = !comp || comp.ok === true || comp.state === 'released';
+      const expired = Object.values(c).some(r => r && r.state === 'expired') || !compFine;
       if (!expired) return;
     }
     if (schedActive) {   // 定时刷新正在跑，等它结束
       if (++loginStartTries <= 30) scheduleStartupLoginCheck();
       return;
     }
-    await runLoginCheck({ includeCompetitor: true });
+    await runLoginCheck({ includeCompetitor: true, auto: true });
   }, 18000);
 }
 scheduleStartupLoginCheck();
@@ -7180,6 +7228,184 @@ app.post('/api/backup/import', async (req, res) => {
   } finally {
     try { fs.unlinkSync(zipPath); } catch (e) {}
   }
+});
+
+// ---------------- NET 日报（独立新功能，不影响其它数据） ----------------
+app.get('/api/net', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  try {
+    let start = String(req.query.start || '').trim();
+    let end = String(req.query.end || '').trim();
+    // 兼容旧参数 month=YYYY-MM：转为该月 1 号 ~ 该月报表日期
+    const month = String(req.query.month || '').trim();
+    if (!start && !end && /^\d{4}-\d{2}$/.test(month)) {
+      const hit = netReport.listMonths(ROOT).find((m) => m.month === month);
+      if (hit) { start = `${month}-01`; end = hit.reportDate || `${month}-31`; }
+    }
+    const r = netReport.buildRange(ROOT, start, end);
+    res.json({ ok: true, ...r });
+  } catch (e) {
+    res.status(500).json({ error: e.message || '读取 NET 数据失败' });
+  }
+});
+
+app.get('/api/net/export', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).send('仅允许本机操作');
+  try {
+    const r = netReport.buildRange(ROOT, String(req.query.start || '').trim(), String(req.query.end || '').trim());
+    if (!r.months.length || !r.stores.length) return res.status(404).send('还没有 NET 数据，先导入 AS Daily Report');
+    const start = r.start, end = r.end;
+    // 勾选店铺（按请求顺序）；不传则全部
+    const wanted = String(req.query.shops || '').split('|').map((x) => x.trim()).filter(Boolean);
+    let stores = r.stores.filter((x) => !wanted.length || wanted.includes(x.code));
+    if (wanted.length) stores = stores.sort((a, b) => wanted.indexOf(a.code) - wanted.indexOf(b.code));
+    if (!stores.length) return res.status(400).send('没有匹配的店铺');
+
+    // 区间内每个自然日（含缺数据日），统一用 UTC 避免时区偏移
+    const calDays = [];
+    const [sy, sm, sd] = start.split('-').map(Number);
+    const [ey, em, ed] = end.split('-').map(Number);
+    const cur = new Date(Date.UTC(sy, sm - 1, sd));
+    const lim = new Date(Date.UTC(ey, em - 1, ed));
+    while (cur <= lim && calDays.length <= 4000) {
+      calDays.push(`${cur.getUTCFullYear()}-${String(cur.getUTCMonth() + 1).padStart(2, '0')}-${String(cur.getUTCDate()).padStart(2, '0')}`);
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+    if (cur <= lim) return res.status(400).send('日期范围过大（超过 4000 天）');
+    const daySet = new Set(r.days || []);
+    const missDays = calDays.filter((d) => !daySet.has(d));
+    const rd2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+    const now = new Date();
+    const p2 = (n) => String(n).padStart(2, '0');
+    const nowStr = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+
+    // ---- Sheet1：每日明细 ----
+    const aoa1 = [];
+    aoa1.push(['NET 每日明细（按店铺 · 元）']);
+    aoa1.push(['日期区间', `${start} 至 ${end}`, '数据截至', r.anchor || '', '导出时间', nowStr]);
+    const head1 = ['店铺编号', '店铺（罗盘名）', 'EC 原店名', '区间合计', ...calDays];
+    aoa1.push(head1);
+    const dailyRowSums = {};
+    for (const st of stores) {
+      const row = [st.code, st.name, st.ecName || '', 0];
+      let sum = 0;
+      for (const d of calDays) {
+        if (!daySet.has(d)) { row.push('无数据'); continue; }
+        const has = Object.prototype.hasOwnProperty.call(st.daily || {}, d);
+        const v = has ? rd2(st.daily[d]) : null;
+        if (v === null) row.push('无数据');
+        else { sum += v; row.push(v); }
+      }
+      row[3] = rd2(sum);
+      aoa1.push(row);
+      dailyRowSums[st.code] = rd2(sum);
+    }
+    const dayTotals = calDays.map((d) => {
+      if (!daySet.has(d)) return '无数据';
+      let t = 0;
+      for (const st of stores) if (Object.prototype.hasOwnProperty.call(st.daily || {}, d)) t += rd2(st.daily[d]);
+      return rd2(t);
+    });
+    const totalSum = rd2(stores.reduce((a, st) => a + (dailyRowSums[st.code] || 0), 0));
+    aoa1.push(['合计', `所选店铺合计（${stores.length} 店）`, '', totalSum, ...dayTotals]);
+    aoa1.push([]);
+    if (missDays.length) {
+      const txt = missDays.length <= 60 ? missDays.join('、') : `${missDays[0]} ~ ${missDays[missDays.length - 1]}（共 ${missDays.length} 天）`;
+      aoa1.push(['缺数据日期（' + missDays.length + ' 天）', txt]);
+    } else {
+      aoa1.push(['缺数据日期', '无（区间内每天都有 NET 数据）']);
+    }
+    aoa1.push(['说明', `区间共 ${calDays.length} 天，有数据 ${r.days.length} 天；每日 NET = 当日 DAILY GROSS SALES ÷ ${Number(r.divisor) || 1.13}（逐日四舍五入到分）`]);
+    aoa1.push(['说明', '“无数据”= 该日期没有对应的 AS Daily Report 数据（未导入该月份，或该月报表未覆盖到该日）']);
+    aoa1.push(['说明', '月度 NET（_Total）见第二张表「月汇总」']);
+
+    const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+    const range1 = XLSX.utils.decode_range(ws1['!ref']);
+    for (let R = 3; R <= 3 + stores.length + 1; R++) {
+      for (let C = 3; C <= range1.e.c; C++) {
+        const cell = ws1[XLSX.utils.encode_cell({ r: R, c: C })];
+        if (cell && typeof cell.v === 'number') cell.z = '#,##0.00';
+      }
+    }
+    ws1['!cols'] = [{ wch: 8 }, { wch: 28 }, { wch: 30 }, { wch: 14 }, ...calDays.map(() => ({ wch: 10 }))];
+
+    // ---- Sheet2：月汇总（_Total + 区间每日合计） ----
+    const touched = (r.months || []).filter((m) => {
+      const ms = `${m.month}-01`, me = m.reportDate || `${m.month}-31`;
+      return ms <= end && me >= start;
+    }).sort((a, b) => String(a.month).localeCompare(String(b.month)));
+    const aoa2 = [];
+    aoa2.push(['NET 月汇总（EC 表 _Total · 元）']);
+    aoa2.push(['日期区间', `${start} 至 ${end}`, '涉及月份',
+      touched.length ? touched.map((m) => `${m.month}（截至 ${m.reportDate || '—'}）`).join('、') : '无', '导出时间', nowStr]);
+    aoa2.push(['店铺编号', '店铺（罗盘名）', 'EC 原店名',
+      ...touched.map((m) => `${m.month} NET（_Total）`), '所选月份 _Total 合计', '区间每日 NET 合计']);
+    const mtdTotals = touched.map(() => 0);
+    const dayTotalAll = rd2(stores.reduce((a, st) => a + (dailyRowSums[st.code] || 0), 0));
+    for (const st of stores) {
+      const mvals = touched.map((m, i) => {
+        const v = rd2(((st.mtdByMonth || {})[m.month]));
+        mtdTotals[i] += v;
+        return v;
+      });
+      const msum = rd2(mvals.reduce((a, b) => a + b, 0));
+      aoa2.push([st.code, st.name, st.ecName || '', ...mvals, msum, dailyRowSums[st.code] || 0]);
+    }
+    aoa2.push(['合计', `所选店铺合计（${stores.length} 店）`, '',
+      ...mtdTotals.map(rd2), rd2(mtdTotals.reduce((a, b) => a + b, 0)), dayTotalAll]);
+    aoa2.push([]);
+    aoa2.push(['说明', '月 NET（_Total）直接取 EC 表 _Total 行 NET 列（只含已导入且有报表的月份）']);
+    aoa2.push(['说明', '「所选月份 _Total 合计」= 区间涉及的各月 _Total 相加（跨月时不是区间累计，仅用于对账）；区间每日 NET 合计与第一张表一致']);
+
+    const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+    const range2 = XLSX.utils.decode_range(ws2['!ref']);
+    for (let R = 3; R <= 3 + stores.length + 1; R++) {
+      for (let C = 3; C <= range2.e.c; C++) {
+        const cell = ws2[XLSX.utils.encode_cell({ r: R, c: C })];
+        if (cell && typeof cell.v === 'number') cell.z = '#,##0.00';
+      }
+    }
+    ws2['!cols'] = [{ wch: 8 }, { wch: 28 }, { wch: 30 }, ...touched.map(() => ({ wch: 18 })), { wch: 18 }, { wch: 18 }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, '每日 NET');
+    XLSX.utils.book_append_sheet(wb, ws2, '月汇总');
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+    const shopLabel = stores.length === 1 ? stores[0].name : `${stores.length}店`;
+    const fn = `NET_${shopLabel}_${start}_${end}.xlsx`.replace(/[\\/:*?"<>|]/g, '_');
+    sendExport(res, { buf, fname: fn, kind: 'net', label: 'NET 日报', range: `${start}~${end}`, rows: stores.length });
+  } catch (e) {
+    res.status(500).send('导出 NET 失败：' + (e.message || e));
+  }
+});
+
+app.post('/api/net/import', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  const limit = 20 * 1024 * 1024;
+  const chunks = [];
+  let total = 0, tooBig = false, done = false;
+  const finish = (code, body) => { if (done) return; done = true; try { res.status(code).json(body); } catch (e) {} };
+  req.on('data', (c) => {
+    if (tooBig) return;
+    total += c.length;
+    if (total > limit) { tooBig = true; chunks.length = 0; return; }
+    chunks.push(c);
+  });
+  req.on('error', (e) => finish(400, { error: '上传失败：' + (e.message || e) }));
+  req.on('end', () => {
+    if (tooBig) return finish(413, { error: '文件超过 20MB，不像是 AS Daily Report' });
+    try {
+      const buf = Buffer.concat(chunks);
+      const name = String(req.query.name || 'AS Daily Report.xlsx').replace(/[\r\n]/g, ' ').slice(0, 180);
+      const r = netReport.parseAndSave(ROOT, buf, name);
+      res.json({
+        ok: true, data: r.data, skipped: !!r.skipped, changed: r.changed !== false,
+        overwritten: !!r.overwritten, prevReportDate: r.prevReportDate, month: r.month, months: r.months,
+      });
+    } catch (e) {
+      finish(400, { error: e.message || '导入失败' });
+    }
+  });
 });
 
 app.listen(PORT, HOST, () => {

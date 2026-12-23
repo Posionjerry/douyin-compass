@@ -299,6 +299,10 @@
   .mpGrid .m.on:hover{background:var(--brand)}
   .mpGrid .m.dis{color:#c4c9d1;cursor:not-allowed}
   .mpGrid .m.dis:hover{background:none}
+  .monthPop .mpGrid .m.hasData{position:relative}
+  .monthPop .mpGrid .m.hasData::after{content:'';position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+    width:4px;height:4px;border-radius:50%;background:var(--green)}
+  .monthPop .mpGrid .m.on.hasData::after{background:#fff}
   .mpFoot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line-2);
     display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px}
   .mpFoot .mpOK{background:var(--brand);color:#fff;border:none;border-radius:6px;padding:5px 10px;
@@ -314,7 +318,7 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
   .card .k{font-size:12.5px;color:var(--text-2);margin-bottom:6px}
   .card .v{font-size:22px;font-weight:640;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
-  .card .sub{font-size:12px;color:var(--text-3);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+  .card .sub{font-size:12px;color:var(--text-3);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;line-height:1.5}
   /* ---- 飞瓜页（第三方参考数据） ---- */
   .fgBanner{background:#fffaeb;border:1px solid #fedf89;color:#93370d;border-radius:10px;
     padding:9px 12px;font-size:12.5px;line-height:1.65;margin-bottom:12px}
@@ -432,6 +436,43 @@
   /* 载体表「合计」列整列加粗：几十天铺开后，合计和每日数字要一眼分得开（2026-11-26 用户反馈） */
   #carrierTable th.sumCol{font-weight:700;color:var(--text-1)}
   #carrierTable td.sumCol{font-weight:700}
+  /* 载体占比：不占独立列，缩小放在每个载体名下面（自营段占自营合计 / 达播段占达播合计）
+     载体名与占比同轴居中；分组标题行带 colspan 不受影响 */
+  #carrierTable th:first-child{text-align:center !important}
+  #carrierTable td.carLabel,
+  #carrierTable td:first-child:not([colspan]){text-align:center !important}
+  #carrierTable td.carLabel{line-height:1.25;padding-top:5px;padding-bottom:5px}
+  #carrierTable .carName{display:block;text-align:center}
+  #carrierTable .carPct{display:block;font-size:10px;font-weight:400;color:var(--text-2);
+    line-height:1.3;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+  /* NET 页：6 店 × 每日 NET 宽表（首列/表头吸附） */
+  /* NET 导入选框：拖入 Excel 或点击选择（紧凑版 .impDrop） */
+  .netDrop{display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:7px 14px;border-radius:8px;
+    border:1.5px dashed #a9b6c8;background:#f8fafc;cursor:pointer;text-align:left;transition:.15s;flex-wrap:wrap}
+  html[data-theme="dark"] .netDrop{background:#1f242c;border-color:#4b5563}
+  .netDrop:hover,.netDrop.over{border-color:var(--brand);background:rgba(37,99,235,.04)}
+  .netDrop span{font-size:12.5px;color:var(--text);font-weight:550}
+  .netDrop em{font-size:11px;color:var(--text-3);font-style:normal}
+  .netDrop.busy{opacity:.65;pointer-events:none}
+  body.netDragging #viewNet{outline:2px dashed var(--brand);outline-offset:-6px;border-radius:12px}
+  /* NET 缺数据日期标注 */
+  .netMissBar{padding:8px 14px;font-size:12.5px;line-height:1.7;color:#9a3412;background:#fff7ed;border-bottom:1px solid #fed7aa}
+  .netMissBar b{font-weight:600}
+  html[data-theme="dark"] .netMissBar{color:#fdba74;background:#2a2118;border-bottom-color:#5a3d22}
+  #netTable th.netMiss,#netTable td.netMiss{color:var(--text-3);font-weight:400;
+    background:repeating-linear-gradient(45deg,#fafbfc 0 6px,#f2f4f7 6px 12px)}
+  #netTable thead th.netMiss{background:#f1f3f6;z-index:2}
+  html[data-theme="dark"] #netTable th.netMiss,html[data-theme="dark"] #netTable td.netMiss{background:#1c2027}
+  #netDailyWrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+  #netTable{width:max-content;min-width:100%}
+  #netTable th,#netTable td{padding:7px 10px;font-size:12.5px;white-space:nowrap;border-bottom:1px solid var(--line-2)}
+  #netTable thead th{position:sticky;top:0;background:#fafbfc;z-index:2}
+  #netTable td:first-child,#netTable th:first-child{position:sticky;left:0;text-align:left;z-index:3;background:var(--panel);min-width:228px}
+  #netTable thead th:first-child{background:#fafbfc;z-index:4}
+  #netTable th.num,#netTable td.num{text-align:right;font-variant-numeric:tabular-nums}
+  #netTable tr.netTotal td{font-weight:700;background:#f4f7fb !important;border-top:2px solid var(--line)}
+  #netTable tr.netTotal td:first-child{background:#f4f7fb !important}
+  #netTable .netCode{font-size:10.5px;color:var(--text-3);margin-right:6px}
   /* 「未归类差额」= 罗盘概览 − 载体明细 的校准行，斜体淡色，跟真实载体区分开 */
   tr.calib td{font-style:italic;color:var(--text-3);background:#fcfcfd !important;border-top:1px dashed var(--line)}
   tr.calib td:first-child{font-style:italic}
@@ -1028,6 +1069,7 @@
       <button data-v="competitor"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4M8 21h8M12 18a3 3 0 0 0 0 0"/></svg></span>竞品</button>
       <button data-v="feigua" title="飞瓜智投（第三方）：单场直播的流量、投放、商品明细，仅供参考"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg></span>飞瓜</button>
       <button data-v="archive"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 6h18v4H3zM5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/><path d="M10 14h4"/></svg></span>留存</button>
+      <button data-v="net" title="NET：导入 AS Daily Report，按店铺查看本月 _Total NET 与每日 NET（每天 Gross Sales ÷ 1.13）"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l6 8 6-8"/><path d="M12 12v8"/><path d="M8 14h8"/><path d="M8 18h8"/></svg></span>NET</button>
     </div>
     <div class="spacer"></div>
     <div class="top-actions">
@@ -1763,6 +1805,67 @@
           <div id="arTableWrap" style="overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:10px;background:#fff"></div>
           <div id="arPager" style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ NET（AS Daily Report 的 EC 表） ============ -->
+  <div id="viewNet" class="hidden">
+    <div class="panel" id="netShopPanel">
+      <div class="panel-h">
+        <h3>店铺</h3>
+        <span class="hint" id="netChipHint">已选 0 / 0 · 拖动可排序，点 × 移除</span>
+        <div class="spacer"></div>
+        <button class="sm" id="btnNetShopAll" title="勾选全部 6 家店">全选</button>
+        <button class="sm" id="btnNetShopNone" title="取消勾选全部店铺">清空</button>
+      </div>
+      <div style="padding:12px 16px"><div class="shopChips" id="netShopChips"></div></div>
+    </div>
+    <div class="filters">
+      <div class="fgroup">
+        <label>日期</label>
+        <div class="dateRange" id="netDateRange" title="点击选择日期区间（可跨月）"><span id="netDateTxt">选择日期</span><span class="ic">▣</span></div>
+      </div>
+      <div class="fgroup">
+        <label>快捷</label>
+        <div class="seg" id="netQuick">
+          <button data-q="yesterday" title="最新报表日当天">昨日</button>
+          <button data-q="7" title="以最新报表日为终点往前 7 天">近7天</button>
+          <button data-q="30" title="以最新报表日为终点往前 30 天">近30天</button>
+          <button data-q="day" title="在日历里选一天（自然日）">日</button>
+          <button data-q="week" title="在日历里选一天，取所在自然周 周一~周日">周</button>
+          <button data-q="month" id="netMonthBtn" title="展开月份选择：按住拖动可多选月份（可跨年累加），双击某月直接查看该月（有绿点的月份已导入数据）">本月 ▾</button>
+        </div>
+      </div>
+      <span class="hint" id="netMetaHint">尚未导入</span>
+      <div class="spacer"></div>
+      <!-- 导入选框放到最右边，避免日常点日期/快捷时误触 -->
+      <div class="fgroup">
+        <div class="netDrop" id="netDrop" title="把 AS Daily Report 的 Excel 拖到这里，或点击选择文件（支持一次多选/拖入多个文件批量导入）；同一月份重复导入覆盖该月，不同月份各自保留">
+          <span>把 NET 文件拖到这里，或点击选择</span><em>.xlsx / .xls · 支持多选批量导入</em>
+        </div>
+        <input type="file" id="netFile" accept=".xlsx,.xls,.xlsm" multiple style="display:none">
+      </div>
+    </div>
+    <div class="notice">
+      <span class="nt">NET</span>
+      <div>
+        <div>数据取 <b>EC</b> 表 6 家抖音店的 <b>_Total</b> 行：<b>NET</b> 列 = 本月累计 NET；<b>DAILY GROSS SALES</b> 1–31 日列 <b>÷ 1.13</b> = 每日 NET。</div>
+        <div style="margin-top:5px;color:var(--text-3)">店铺显示用罗盘名对照：EC19＝ASICS亚瑟士官方旗舰店、EC22＝ASICS亚瑟士运动鞋服旗舰店、EC23＝ASICS亚瑟士跑步旗舰店、EC32＝ASICS亚瑟士运动户外专卖店、EC33＝ASICS亚瑟士运动专卖店、EC34＝ASICS亚瑟士鞋类专卖店。</div>
+        <div style="margin-top:5px;color:var(--text-3)">按<b>报表月份</b>分别保存：同一月份重复导入才覆盖该月；<b>不同月份互不覆盖</b>（导入 12 月会保留 11 月）。只影响本页，不改罗盘其它数据。</div>
+      </div>
+    </div>
+    <div class="cards" id="netCards" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))"></div>
+    <div class="panel" id="netPanel">
+      <div class="panel-h">
+        <h3>每日 NET（按店铺 · 元）</h3>
+        <span class="hint" id="netTableHint"></span>
+        <div class="spacer"></div>
+        <button class="sm" id="btnNetExport" title="按当前勾选的店铺与日期区间导出 NET 明细（含「每日 NET」「月汇总」两张表；缺数据日期标注「无数据」）">导出 Excel</button>
+      </div>
+      <div class="netMissBar" id="netMissHint" style="display:none"></div>
+      <div class="panel-b" id="netDailyWrap">
+        <table id="netTable"><thead></thead><tbody></tbody></table>
       </div>
     </div>
   </div>
@@ -3404,6 +3507,12 @@ const Cal = {
     this.avail = null;
     let kind = null, shops = '';
     try{
+      if(target === 'netDateRange'){
+        // NET：所有已导入月份里有 NET 数据的日子
+        const r = await api('/api/net');
+        this.avail = (r && r.avail && r.avail.length) ? new Set(r.avail) : null;
+        return;
+      }
       if(target === 'sumDateRange'){
         kind = 'sales'; shops = (state.selectedShops || []).join('|');
       } else if(target === 'singleDateRange'){
@@ -3456,14 +3565,12 @@ const Cal = {
     this.el.style.left = left + 'px';
     this.el.style.top = (r.bottom + window.scrollY + 6) + 'px';
 
-    // 先按"都可用"渲染（秒开），拿到日期清单后重渲染把没数据的灰掉
-    // 自然日/周/月是「选查看区间」，不是选已有数据——不灰化，允许用户选任意日期
+    // 先按"都可用"渲染（秒开），拿到日期清单后重渲染把没数据的灰掉。
+    // 自然日/周/月现在也一样灰化：用户要知道哪天真的没数据（2026-12-22 要求）。
     const myTarget = targetId;
-    if(!this.naturalMode){
-      this.loadAvail(myTarget).then(() => {
-        if (this.target === myTarget && this.el.classList.contains('show')) this.render();
-      });
-    }
+    this.loadAvail(myTarget).then(() => {
+      if (this.target === myTarget && this.el.classList.contains('show')) this.render();
+    });
   },
   close(){ this.el.classList.remove('show'); this.target = null; },
   // 把某一天按自然日/周/月换算成区间。
@@ -3521,17 +3628,18 @@ const Cal = {
       if(c.mute) return `<div class="day mute"${c.ds?` data-md="${c.ds}"`:''}>${c.d}</div>`;
       const ds = ymd(new Date(y,m,c.d));
       // 没数据的日期灰掉且不给 data-d：点击绑定只认 .day[data-d]，天然点不动。
-      // 自然日/周/月是「选查看区间」，不按库里有没有数据灰；但今天和未来一定还没出数，
-      // 和罗盘一样灰掉（罗盘截图里今天就是虚线框 + 不可点）。
-      const noData = this.naturalMode ? (ds > ystDs) : (this.avail && !this.avail.has(ds));
+      // 有可用日期清单（avail）时按清单灰掉；自然日/周/月另外把今天及未来灰掉。
       const isToday = ds === todayDs;
+      const future = !!this.naturalMode && ds > ystDs;
+      const missing = !!(this.avail && !this.avail.has(ds));
+      const noData = future || missing;
       let cls='day';
       if(noData) cls += ' no';
       if(isToday) cls += ' today';
       if(this.start){ const a=this.start, b=this.end||this.start; if(ds>=a && ds<=b) cls+=' in'; }
       if(ds===this.start||ds===this.end) cls+=' sel';
-      const tip = (this.naturalMode && ds > ystDs) ? (isToday ? '今天（数据未出）' : '未来日期（数据未出）')
-        : (isToday ? '今天' : (noData ? '该日期没有数据' : ''));
+      const tip = future ? (isToday ? '今天（数据未出）' : '未来日期（数据未出）')
+        : (missing ? '该日期没有数据' : (isToday ? '今天' : ''));
       // 自然周/月档：悬停日期格时原生浮出「该周/该月」的完整区间（罗盘同款）
       let tipTxt = tip;
       if(this.naturalMode && this.naturalMode !== 'day' && !noData){
@@ -3656,6 +3764,10 @@ const Cal = {
       const days = Math.round((parseD(e)-parseD(s))/86400000)+1;
       toast(`竞品区间：${s} 至 ${e}（${days} 天）`);
       setTimeout(()=>cpLoadData(), 30);
+    } else if(target==='netDateRange'){
+      if(!s || !e) return;
+      const keepQ = ['day','week','month'].includes(keepPreset) ? keepPreset : '';
+      netSetRange(s, e, keepQ);
     } else if(target==='hxDateRange'){
       state.hxStart=s; state.hxEnd=e;
       $('#hxDateTxt').textContent=s+' 至 '+e;
@@ -3717,6 +3829,9 @@ async function loadState(){
     : '<option>（未登录）</option>';
   $('#shopSel').innerHTML = opts;
   loadPending();   // 「上次没抓完」横幅与登录态无关，未登录时也可能有历史遗留
+
+  // NET 页是本地导入的日报，不依赖罗盘登录态/店铺列表
+  if(state.view === 'net'){ loadNetTab(); return; }
 
   if(!s.loggedIn){
     $('#statusBar').innerHTML = `<span class="pill warn"><span class="d"></span>未登录</span><span>点右上角「重新登录」扫码</span>`;
@@ -4037,7 +4152,9 @@ function openMonthPop(target){
       ? $('#refRangeSeg button[data-r="month"]')
       : target === 'extra'
         ? $('#extraRangeSeg button[data-r="month"]')   // 商品/直播页的「月」
-        : $('#btnMonth');
+        : target === 'net'
+          ? $('#netMonthBtn')                             // NET 页的「本月 ▾」
+          : $('#btnMonth');
   const r = btn.getBoundingClientRect();
   pop.style.left = Math.max(12, r.left + window.scrollX - 60) + 'px';
   pop.style.top = (r.bottom + window.scrollY + 6) + 'px';
@@ -4057,6 +4174,7 @@ function initMonthPicked(){
   if(t === 'single'){ s0 = state.start; e0 = state.end; }
   else if(t === 'refund'){ s0 = state.refStart; e0 = state.refEnd; }
   else if(t === 'extra'){ s0 = state.extraDStart; e0 = state.extraDEnd; }
+  else if(t === 'net'){ s0 = _netStart; e0 = _netEnd; }
   else { s0 = state.sumStart; e0 = state.sumEnd; }
   state.monthPicked = new Set();
   state.monthPickDirty = false;   // 首次拖选会替换预选区间；之后拖选再加选（跨年累加）
@@ -4089,10 +4207,21 @@ function applyMonthPick(){
   const start = new Date(f[0], f[1]-1, 1);
   const end = new Date(l[0], l[1], 0);   // 月底
   const t = state.monthTarget || 'sum';
-  const isSingle = t === 'single', isRefund = t === 'refund', isExtra = t === 'extra';
+  const isSingle = t === 'single', isRefund = t === 'refund', isExtra = t === 'extra', isNet = t === 'net';
   const label = monthPickLabel(keys);
 
-  if(isSingle){
+  if(isNet){
+    // NET：区间 = 最早月 1 号 ~ 最晚月月底；最晚月如果已导入报表，则截止到该月最新报表日
+    // （未导入的月份/月份之间没数据的日期，由 NET 表格灰斜纹 + 缺数据提示标注）
+    const lastKey = keys[keys.length - 1];
+    const lastMeta = (_netRange.months || []).find(m => m.month === lastKey);
+    let endYmd = ymd(end);
+    if(lastMeta && lastMeta.reportDate && lastMeta.reportDate < endYmd) endYmd = lastMeta.reportDate;
+    const anchorM = String(_netRange.anchor || '').slice(0, 7);
+    // 单月且就是最新报表日所在月：与「本月」快捷一致高亮
+    const quick = (keys.length === 1 && keys[0] === anchorM) ? 'month' : '';
+    netSetRange(ymd(start), endYmd, quick);
+  } else if(isSingle){
     const maxEnd = state.cache && state.cache.rangeEnd ? parseD(state.cache.rangeEnd) : parseD(yesterdayYmd());
     const realEnd = end > maxEnd ? maxEnd : end;
     state.preset = 'month'; state.start = ymd(start); state.end = ymd(realEnd);
@@ -4136,9 +4265,17 @@ function renderMonthPanel(){
   const isSingle = state.monthTarget === 'single';
   const isRefund = state.monthTarget === 'refund';
   const isExtra = state.monthTarget === 'extra';
+  const isNet = state.monthTarget === 'net';
+  const netHasMonths = isNet ? new Set((_netRange.months || []).map(m => m.month)) : null;
   // 单店明细按该店缓存起点；退款分析只从 2026-08-01 起（罗盘退款页的历史边界）；
-  // 商品页按已存按天数据的第一天；汇总页沿用汇总的可用起点
-  const early = isSingle
+  // 商品页按已存按天数据的第一天；NET 按已导入的最早月份；汇总页沿用汇总的可用起点
+  const early = isNet
+    ? (() => {
+        const ms = (_netRange.months || []).map(m => m.month).sort();
+        if(ms.length){ const p = ms[0].split('-').map(Number); return { y: p[0], m: p[1] - 1 }; }
+        return monthEarliest();
+      })()
+    : isSingle
     ? (() => {
         const d = (state.cache && state.cache.rangeStart) ? parseD(state.cache.rangeStart) : null;
         return d ? { y: d.getFullYear(), m: d.getMonth() } : { y: 2021, m: 0 };
@@ -4163,7 +4300,8 @@ function renderMonthPanel(){
     const key = `${y}-${String(m+1).padStart(2,'0')}`;
     // 多选：由 state.monthPicked 决定高亮（打开面板时已按当前区间预选）
     const isOn = (state.monthPicked || new Set()).has(key);
-    cells.push(`<div class="m ${isOn?'on':''} ${dis?'dis':''}" data-m="${m}" data-y="${y}">${m+1}月</div>`);
+    const hasData = isNet && netHasMonths.has(key);
+    cells.push(`<div class="m ${isOn?'on':''} ${dis?'dis':''}${hasData?' hasData':''}" data-m="${m}" data-y="${y}"${hasData?' title="已导入该月 NET 数据"':''}>${m+1}月</div>`);
   }
 
   pop.innerHTML = `
@@ -4173,7 +4311,7 @@ function renderMonthPanel(){
       <button data-y="1" ${canNext?'':'disabled'}>›</button>
     </div>
     <div class="mpGrid">${cells.join('')}</div>
-    <div class="mpTip">按住鼠标拖过月份即可多选（可翻年继续加选）；单击勾选/取消；双击某月直接单选并生效。</div>
+    <div class="mpTip">按住鼠标拖过月份即可多选（可翻年继续加选）；单击勾选/取消；双击某月直接单选并生效。${isNet ? '<br>绿点 = 已导入该月 NET 数据；区间按「最早月 1 号 ~ 最晚月（有报表则截至最新报表日）」查看，缺数据的日期会标出来。' : ''}</div>
     <div class="mpFoot">
       <button class="mpOK" data-act="ok" ${(state.monthPicked&&state.monthPicked.size)?'':'disabled'}>确定${(state.monthPicked&&state.monthPicked.size)?'（已选 '+state.monthPicked.size+' 个月）':''}</button>
       <span data-act="cur">回到本月</span>
@@ -5116,9 +5254,11 @@ function maybeLoginPopup(d) {
   LS.set('loginSeenTs', ts);
   const res = (d.results && d.results.compass) || {};
   const keys = new Set((d.workers || []).filter(w => !w.disabled).map(w => w.key));
+  // 自动弹窗只给真正失效（需重登/竞品未登录）的；「需验证」由顶部红条提示，且常是自动探测误报，不再每次弹窗打扰
   const bad = Object.entries(res)
-    .filter(([k, r]) => keys.has(k) && r && (r.state === 'expired' || r.state === 'captcha')).length;
-  const cbad = !!(d.results && d.results.competitor && d.results.competitor.ok === false);
+    .filter(([k, r]) => keys.has(k) && r && r.state === 'expired').length;
+  const comp = d.results && d.results.competitor;
+  const cbad = !!(comp && comp.state !== 'released' && comp.ok === false);
   if (!bad && !cbad) return;
   if (LS.get('loginSkipDate', '') === new Date().toISOString().slice(0, 10)) return;
   openLoginModal();
@@ -5135,7 +5275,7 @@ async function triggerLoginCheck() {
   try {
     const r = await api('/api/logins/check', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(keys && keys.length ? { keys } : {}),
+      body: JSON.stringify(Object.assign({ force: true }, keys && keys.length ? { keys } : {})),
     });
     if (r.error) return toast(r.error);
     toast('开始检查登录状态…');
@@ -6943,25 +7083,39 @@ async function loadCarrierDaily(){
   const th = (ds)=>{ const p=ds.split('-'); return `${Number(p[1])}/${Number(p[2])}` };
   // 合计列放最前（紧跟「项目」）：20~30 天铺开后在最右边，每次看合计都要横滑到底
   const sumHead = isRatio ? '合计<br><span style="font-weight:400;color:var(--text-3)">比率不加总</span>' : '合计';
+  // 非比率口径：占比不再单独占一列（太宽），改成小字显示在每个载体名下面——
+  // 自营段 = 该载体区间合计 ÷ 自营合计，达播段 = ÷ 达播合计；合计/汇总行不重复写 100%
+  const showPct = !isRatio;
   $('#carrierTable').querySelector('thead').innerHTML =
     `<tr><th>项目</th><th class="sumCol">${sumHead}</th>${dates.map(dt=>`<th>${th(dt)}</th>`).join('')}</tr>`;
-  const line = (label, cls, getter)=>{
+  const sumOf = (arr)=>(arr||[]).reduce((a,b)=>a+(Number(b)||0),0);
+  const totalSelf = showPct ? sumOf(dates.map(dt=>sumOf(C.map(c=>(d.data[dt]||{}).自营?.[c]||0)))) : 0;
+  const totalTal = showPct ? sumOf(dates.map(dt=>sumOf(C.map(c=>(d.data[dt]||{}).达播?.[c]||0)))) : 0;
+  const share = (sum, den) => (den > 0 ? sum / den : null);
+  const pctCell = (p) => (p === null || p === undefined ? '' : fmtPctRaw(p));
+  const line = (label, cls, getter, pctFn)=>{
     const vals = dates.map(getter);
     const sum = vals.reduce((a,b)=>a+(Number(b)||0),0);
+    const pct = showPct && pctFn ? pctCell(pctFn(sum)) : '';
+    // 居中后不再保留全角缩进（原来靠「　」把载体名往右推，居中会偏）
+    const nameText = String(label).replace(/^　/, '');
+    const first = pct
+      ? `<span class="carName">${nameText}</span><span class="carPct" title="该载体区间合计 ÷ 所在口径区间合计">${pct}</span>`
+      : label;
     // 比率口径：每格单独看，合计列留「—」（把比率相加是典型错读法）
-    return `<tr class="${cls||''}"><td>${label}</td>`
+    return `<tr class="${cls||''}"><td class="${pct?'carLabel':''}">${first}</td>`
       + `<td class="num sumCol">${isRatio ? '—' : fmtRaw(sum)}</td>`
       + vals.map(v=>`<td class="num">${v===null||v===undefined ? '-' : fmtV(v)}</td>`).join('')
       + `</tr>`;
   };
-  const sumOf = (arr)=>(arr||[]).reduce((a,b)=>a+(Number(b)||0),0);
   let rows = '';
-  rows += `<tr class="total"><td colspan="${dates.length+2}">自营</td></tr>`;
+  const spanCols = dates.length + 2;
+  rows += `<tr class="total"><td colspan="${spanCols}">自营</td></tr>`;
   if(!isRatio) rows += line('自营合计','subtotal',dt=>sumOf(C.map(c=>(d.data[dt]||{}).自营?.[c]||0)));
-  C.forEach(c=>{ rows += line('　'+c, c==='未归类差额' ? 'calib' : '', dt=>((d.data[dt]||{}).自营||{})[c]) });
-  rows += `<tr class="total"><td colspan="${dates.length+2}">达播</td></tr>`;
+  C.forEach(c=>{ rows += line('　'+c, c==='未归类差额' ? 'calib' : '', dt=>((d.data[dt]||{}).自营||{})[c], sum=>share(sum,totalSelf)) });
+  rows += `<tr class="total"><td colspan="${spanCols}">达播</td></tr>`;
   if(!isRatio) rows += line('达播合计','subtotal',dt=>sumOf(C.map(c=>(d.data[dt]||{}).达播?.[c]||0)));
-  C.forEach(c=>{ rows += line('　'+c, c==='未归类差额' ? 'calib' : '', dt=>((d.data[dt]||{}).达播||{})[c]) });
+  C.forEach(c=>{ rows += line('　'+c, c==='未归类差额' ? 'calib' : '', dt=>((d.data[dt]||{}).达播||{})[c], sum=>share(sum,totalTal)) });
   if(!isRatio){
     rows += line('带货汇总','total',dt=>{
       const o = d.data[dt]||{};
@@ -8946,6 +9100,490 @@ $('#cpPriceFile').onchange = (e) => {
 };
 
 
+// ================= NET（AS Daily Report 独立页） =================
+// 数据按报表月份保存；页面支持选店铺（显示罗盘店名）+ 选日期区间（跨月自动拼接）。
+let _netRange = { months: [], stores: [], days: [], anchor: '', minDate: '', maxDate: '', start: '', end: '', divisor: 1.13 };
+let _netStart = null;
+let _netEnd = null;
+let _netQuick = '';
+let _netSel = null;    // 已选店铺 code（null=首次加载默认全选）
+let _netOrder = [];    // 6 家店展示顺序（可拖动排序，存 LS）
+function netFmtTime(iso){
+  const d = new Date(iso);
+  if(isNaN(d.getTime())) return iso || '—';
+  const p = (n)=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function netStoreByCode(){
+  const m = {};
+  for(const st of (_netRange.stores || [])) m[st.code] = st;
+  return m;
+}
+function syncNetQuickUI(){
+  const seg = $('#netQuick'); if(!seg) return;
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!_netQuick && b.dataset.q === _netQuick));
+}
+function saveNetSel(){
+  try { LS.set('netShops', (_netSel || []).slice()); } catch(e){}
+}
+function renderNetChips(){
+  const box = $('#netShopChips');
+  if(!box) return;
+  const byCode = netStoreByCode();
+  const order = _netOrder.filter(c => byCode[c]);
+  _netOrder = order;
+  _netSel = (_netSel || []).filter(c => order.includes(c));
+  box.innerHTML = order.map(code => {
+    const st = byCode[code];
+    const on = _netSel.includes(code);
+    return `<div class="chip ${on ? 'on' : 'off'}" draggable="true" data-code="${esc(code)}" title="${esc(st.ecName || '')}">
+      <span class="grip">⋮⋮</span>${esc(st.name || code)}<button class="${on ? 'x' : 'tg'}" title="${on ? '移除（取消选择）' : '加入选择'}">${on ? '×' : '+'}</button></div>`;
+  }).join('');
+  const hint = $('#netChipHint');
+  if(hint) hint.textContent = `已选 ${_netSel.length} / ${order.length} · 拖动可排序，点 × 移除`;
+  const chips = [...box.querySelectorAll('.chip')];
+  let dragEl = null;
+  const toggle = (code) => {
+    if(!code) return;
+    if(_netSel.includes(code)) _netSel = _netSel.filter(c => c !== code);
+    else _netSel = _netOrder.filter(c => c === code || _netSel.includes(c));
+    saveNetSel();
+    renderNet();
+  };
+  chips.forEach(c => {
+    c.onclick = (e) => {
+      if(e.target.classList && e.target.classList.contains('grip')) return;
+      toggle(c.dataset.code);
+    };
+    c.ondragstart = (e) => {
+      dragEl = c; c.classList.add('drag');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.code); } catch(_){}
+    };
+    c.ondragend = () => {
+      c.classList.remove('drag');
+      if(!dragEl) return;
+      const order = [...box.querySelectorAll('.chip')].map(x => x.dataset.code);
+      _netOrder = order;
+      try { LS.set('netOrder', order); } catch(e){}
+      dragEl = null;
+      renderNet();
+    };
+    c.ondragover = (e) => {
+      e.preventDefault();
+      if(!dragEl || dragEl === c) return;
+      const rect = c.getBoundingClientRect();
+      const after = (e.clientX - rect.left) > rect.width / 2;
+      c.parentNode.insertBefore(dragEl, after ? c.nextSibling : c);
+    };
+  });
+}
+function netSelStores(){
+  const byCode = netStoreByCode();
+  return _netOrder.filter(c => _netSel && _netSel.includes(c)).map(c => byCode[c]).filter(Boolean);
+}
+function netSetRange(s, e, quick){
+  _netStart = s; _netEnd = e; _netQuick = quick || '';
+  $('#netDateTxt').textContent = s + ' 至 ' + e;
+  syncNetQuickUI();
+  return loadNetTab(s, e);
+}
+function loadNetTab(start, end){
+  if(start === undefined) start = _netStart;
+  if(end === undefined) end = _netEnd;
+  const firstLoad = !_netStart;
+  if(state.view === 'net'){
+    $('#statusBar').innerHTML = '<span class="pill mute"><span class="d"></span>正在读取 NET…</span>';
+  }
+  const qs = new URLSearchParams();
+  if(start) qs.set('start', start);
+  if(end) qs.set('end', end);
+  const url = '/api/net' + (qs.toString() ? ('?' + qs.toString()) : '');
+  return api(url).then(j => {
+    if(state.view !== 'net') return;
+    const prevRange = _netRange;
+    _netRange = Object.assign({}, prevRange, j || {});
+    // 首次进入：用后端默认区间（最新月份 1 号 ~ 报表日期）
+    if(firstLoad && !_netStart){
+      _netStart = _netRange.start || '';
+      _netEnd = _netRange.end || '';
+      _netQuick = 'month';
+    }
+    // 「本月」快捷仅在与最新报表日所在自然月完全对应时高亮（切到 11 月时不该亮「本月」）
+    if(_netQuick === 'month' && _netRange.anchor){
+      const am = String(_netRange.anchor).slice(0, 7);
+      if(!(_netStart === `${am}-01` && _netEnd === _netRange.anchor)) _netQuick = '';
+    }
+    // 同步店铺列表：保持用户拖动顺序 / 已选集合
+    const all = (_netRange.stores || []).map(s => s.code);
+    if(!_netOrder.length || !_netOrder.every(c => all.includes(c)) || all.some(c => !_netOrder.includes(c))){
+      const savedOrder = LS.get('netOrder', null);
+      const next = Array.isArray(savedOrder) ? savedOrder.filter(c => all.includes(c)) : [];
+      for(const c of all) if(!next.includes(c)) next.push(c);
+      // 保留当前内存中的拖动顺序（如果有）
+      const cur = _netOrder.filter(c => all.includes(c));
+      for(const c of cur) if(!next.includes(c)) next.push(c);
+      _netOrder = next;
+    }
+    if(_netSel === null){
+      const savedSel = LS.get('netShops', null);
+      _netSel = Array.isArray(savedSel) ? savedSel.filter(c => all.includes(c)) : all.slice();
+    } else {
+      _netSel = _netSel.filter(c => all.includes(c));
+    }
+    renderNet();
+  }).catch(e => {
+    if(state.view !== 'net') return;
+    renderNet();
+    toast('读取 NET 失败：' + (e.message || e));
+  });
+}
+function netDateList(start, end){
+  if(!start || !end) return [];
+  const s = parseD(start), e = parseD(end);
+  if(isNaN(s.getTime()) || isNaN(e.getTime()) || s > e) return [];
+  const out = [];
+  const d = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  const lim = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+  while(d <= lim && out.length < 3700){ out.push(ymd(d)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function netRenderMissHint(missDays, calDays){
+  const el = $('#netMissHint');
+  if(!el) return;
+  if(!missDays || !missDays.length || !calDays || !calDays.length){
+    el.style.display = 'none'; el.innerHTML = '';
+    return;
+  }
+  // 缺得不多就逐日列出；超过 45 天按连续区间压缩，避免刷屏（完整日期放 title）
+  let txt;
+  if(missDays.length <= 45){
+    txt = missDays.join('、');
+  } else {
+    const groups = [];
+    let a = missDays[0], b = missDays[0];
+    for(let i = 1; i < missDays.length; i++){
+      const nx = parseD(missDays[i - 1]); nx.setDate(nx.getDate() + 1);
+      if(ymd(nx) === missDays[i]) b = missDays[i];
+      else { groups.push([a, b]); a = b = missDays[i]; }
+    }
+    groups.push([a, b]);
+    txt = groups.map(([x, y]) => x === y ? x : `${x} ~ ${y}`).join('、');
+  }
+  el.style.display = '';
+  el.innerHTML = `<b>缺数据 ${missDays.length} 天</b>（区间共 ${calDays.length} 天，有数据 ${calDays.length - missDays.length} 天）：`
+    + `<span style="word-break:break-all" title="${esc(missDays.join('、'))}">${esc(txt)}</span>`
+    + `<span class="hint" style="margin-left:10px" title="这些日期没有对应的 AS Daily Report 数据（未导入该月份文件，或该月报表未覆盖到该日）；表格中对应列以灰色斜纹「—」标注">· 表格中灰色斜纹列为无数据日</span>`;
+}
+function renderNet(){
+  const d = _netRange || {};
+  const months = d.months || [];
+  const stores = d.stores || [];
+  const cards = $('#netCards'), thead = $('#netTable').querySelector('thead'), tbody = $('#netTable').querySelector('tbody');
+  const meta = $('#netMetaHint'), hint = $('#netTableHint');
+  if(!cards || !thead || !tbody) return;
+
+  if(!months.length || !stores.length){
+    _netOrder = []; _netSel = [];
+    renderNetChips();
+    const missEl0 = $('#netMissHint'); if(missEl0){ missEl0.style.display = 'none'; missEl0.innerHTML = ''; }
+    if($('#netDateTxt')) $('#netDateTxt').textContent = '选择日期';
+    meta.textContent = '尚未导入';
+    meta.title = '';
+    cards.innerHTML = '';
+    thead.innerHTML = '';
+    tbody.innerHTML = '<tr><td class="empty" colspan="2">还没有 NET 数据，把 AS Daily Report Excel 拖到上方选框（或点击选框选择，支持多选批量导入）；同月覆盖该月，不同月份各自保留。</td></tr>';
+    hint.textContent = '';
+    syncNetQuickUI();
+    if(state.view === 'net') $('#statusBar').innerHTML = '<span class="pill mute"><span class="d"></span>NET</span><span>尚未导入 AS Daily Report</span>';
+    return;
+  }
+
+  renderNetChips();
+  syncNetQuickUI();
+  const start = _netStart || d.start || '';
+  const end = _netEnd || d.end || '';
+  $('#netDateTxt').textContent = (start && end) ? (start + ' 至 ' + end) : '选择日期';
+  const days = d.days || [];
+  const daySet = new Set(days);
+  const calDays = netDateList(start, end);   // 所选区间内每个自然日（含没有数据的日子）
+  const missDays = calDays.filter(x => !daySet.has(x));
+  const colDays = calDays.length ? calDays : days;
+  const selStores = netSelStores();
+  const divisor = Number(d.divisor) || 1.13;
+  netRenderMissHint(missDays, calDays);
+
+  meta.textContent = `最新报表 ${d.anchor || '—'} · 已保留 ${months.length} 个月份`;
+  meta.title = `已保留月份：${months.map(m => m.month).join('、')}`;
+
+  // 逐日合计（只统计有数据的日期）
+  const dayTotals = {};
+  for(const day of days) dayTotals[day] = Math.round(selStores.reduce((a, s) => a + (Number((s.daily || {})[day]) || 0), 0) * 100) / 100;
+  const rangeSum = Math.round(days.reduce((a, day) => a + dayTotals[day], 0) * 100) / 100;
+
+  // 区间涉及的月份：该月数据覆盖范围 [month-01, reportDate] 与 [start,end] 有交集
+  const touched = months.filter(m => {
+    const ms = `${m.month}-01`, me = m.reportDate || `${m.month}-31`;
+    return ms <= end && me >= start;
+  });
+  const mtdSum = Math.round(touched.reduce((a, m) => a + selStores.reduce((b, s) => b + (Number(((s.mtdByMonth || {})[m.month])) || 0), 0), 0) * 100) / 100;
+  const latestMonth = months[0] || {};
+  const latestFile = latestMonth.fileName || '—';
+  const latestImported = latestMonth.importedAt ? netFmtTime(latestMonth.importedAt) : '—';
+
+  // 卡片副文只放短标签：细节（文件名/导入时间/月份清单/口径说明）放到悬停 title，避免密密麻麻看不清
+  const sub1 = `截至 ${esc(d.anchor || '—')} · ${days.length} 天有数据${missDays.length ? ` · <b style="color:#b45309">缺 ${missDays.length} 天</b>` : ''}`;
+  const sub2 = !selStores.length ? '未选店铺'
+    : touched.length === 0 ? '区间未含月份'
+    : touched.length === 1 ? `${esc(touched[0].month)} 月 _Total`
+    : `${touched.length} 个月 · _Total 相加`;
+  const sub3 = `${days.length} 天 · 每日 Gross ÷ ${divisor}`;
+  const sub4 = `已保留 ${months.length} 个月份`;
+  const tip2 = `月 NET（_Total）取 EC 表 _Total 行 NET 列；涉及月份：${touched.map(m => m.month).join('、') || '无'}`;
+  const tip4 = `最新报表文件：${latestFile}；导入时间：${latestImported}；已保留：${months.map(m => m.month).join('、')}`;
+  // 同年区间省略结束日期的年份，避免卡片里折成两行
+  const rangeShort = (start && end && start.slice(0,4) === end.slice(0,4)) ? `${start} ~ ${end.slice(5)}` : `${start} ~ ${end}`;
+  cards.innerHTML = `
+    <div class="card" title="区间 ${esc(start)} 至 ${esc(end)}，共 ${colDays.length} 天；有数据 ${days.length} 天${missDays.length ? `；缺数据 ${missDays.length} 天` : ''}">
+      <div class="k">日期区间</div><div class="v" style="font-size:15.5px;white-space:nowrap">${esc(rangeShort)}</div>
+      <div class="sub">${sub1}</div></div>
+    <div class="card" title="${esc(tip2)}">
+      <div class="k">所选店铺 月 NET（_Total）</div><div class="v">${selStores.length ? fmtMoney(mtdSum) : '—'}</div>
+      <div class="sub">${sub2}</div></div>
+    <div class="card" title="每日 NET = 当日 DAILY GROSS SALES ÷ ${divisor}，逐日四舍五入到分后相加（与月 _Total 可能有几分钱舍入差）">
+      <div class="k">所选店铺 每日 NET 合计</div><div class="v">${selStores.length ? fmtMoney(rangeSum) : '—'}</div>
+      <div class="sub">${sub3}</div></div>
+    <div class="card" title="${esc(tip4)}">
+      <div class="k">最新报表</div><div class="v" style="font-size:16px">${esc(d.anchor || '—')}</div>
+      <div class="sub">${sub4}</div></div>`;
+
+  if(!selStores.length){
+    thead.innerHTML = '<tr><th>店铺</th><th class="num">区间合计</th></tr>';
+    tbody.innerHTML = '<tr><td class="empty" colspan="2">请在上方店铺里勾选要查看的店铺（点「全选」可一次选 6 家）。</td></tr>';
+    hint.textContent = `未选择店铺 · 数据范围 ${d.minDate || '—'} 至 ${d.maxDate || '—'}`;
+    if(state.view === 'net') $('#statusBar').innerHTML = `<span class="pill"><span class="d"></span>NET</span><span>${esc(start)} 至 ${esc(end)} · 未选择店铺</span>`;
+    return;
+  }
+  if(!days.length){
+    thead.innerHTML = '<tr><th>店铺</th><th class="num">区间合计</th></tr>';
+    tbody.innerHTML = `<tr><td class="empty" colspan="2">所选日期区间 ${colDays.length || ''} 天全部没有 NET 数据（缺数据日期见上方标注；已导入数据范围 ${esc(d.minDate || '—')} 至 ${esc(d.maxDate || '—')}）。</td></tr>`;
+    hint.textContent = `区间 ${start} 至 ${end} 无数据 · 数据范围 ${d.minDate || '—'} 至 ${d.maxDate || '—'}`;
+    if(state.view === 'net') $('#statusBar').innerHTML = `<span class="pill"><span class="d"></span>NET</span><span>${esc(start)} 至 ${esc(end)} · 无数据</span>`;
+    return;
+  }
+
+  const dayLabel = (ds) => { const p = String(ds).split('-'); return `${Number(p[1])}/${Number(p[2])}`; };
+  const cell = (v) => {
+    const n = Number(v) || 0;
+    return `<td class="num${n < 0 ? ' neg' : ''}">${fmtMoney(n)}</td>`;
+  };
+  const missCell = (ds) => `<td class="num netMiss" title="${esc(ds)} 无数据">—</td>`;
+  thead.innerHTML = `<tr><th>店铺</th><th class="num" title="所选日期区间内每日 NET 之和">区间合计</th>`
+    + colDays.map(dt => daySet.has(dt)
+      ? `<th class="num" title="${esc(dt)}">${dayLabel(dt)}</th>`
+      : `<th class="num netMiss" title="${esc(dt)} 无数据">${dayLabel(dt)}</th>`).join('') + `</tr>`;
+  let rows = selStores.map(s => {
+    const sum = Math.round(days.reduce((a, day) => a + (Number((s.daily || {})[day]) || 0), 0) * 100) / 100;
+    const cells = colDays.map(day => daySet.has(day) ? cell((s.daily || {})[day]) : missCell(day)).join('');
+    return `<tr title="${esc(s.ecName || '')}"><td><span class="netCode">${esc(s.code || '')}</span>${esc(s.name || '')}</td>${cell(sum)}${cells}</tr>`;
+  }).join('');
+  rows += `<tr class="netTotal"><td>所选店铺合计（${selStores.length} 店）</td>${cell(rangeSum)}`
+    + colDays.map(day => daySet.has(day) ? cell(dayTotals[day]) : missCell(day)).join('') + `</tr>`;
+  tbody.innerHTML = rows;
+  hint.innerHTML = `${esc(start)} 至 ${esc(end)} · ${days.length}/${colDays.length} 天有数据${missDays.length ? `（<span style="color:#b45309">缺 ${missDays.length} 天</span>）` : ''} · 单位：元 · 每日 = Gross ÷ ${divisor}`
+    + ` <span class="hint" title="月度 NET 取 EC 表 _Total 行 NET 列；每日 NET 按当天 DAILY GROSS SALES ÷ 1.13 四舍五入到分，逐日相加与月度合计可能有几分钱舍入差">· 舍入差说明</span>`;
+  if(state.view === 'net'){
+    $('#statusBar').innerHTML = `<span class="pill"><span class="d"></span>NET</span><span>${esc(start)} 至 ${esc(end)} · ${selStores.length} 店 · 每日 NET 合计 <b>${fmtMoney(rangeSum)}</b>${missDays.length ? ` · 缺 ${missDays.length} 天` : ''}</span>`;
+  }
+}
+
+// 快捷日期：以「最新报表日」（数据截至日）为锚点，而不是系统昨天
+$('#netQuick').onclick = (e) => {
+  const b = e.target.closest('button'); if(!b) return;
+  e.stopPropagation();
+  const q = b.dataset.q;
+  const anchor = _netRange.anchor || _netEnd || ymdAgo(1);
+  if(q === 'day' || q === 'week'){
+    Cal.open('netDateRange', anchor, anchor, { naturalMode: q, keepPreset: q });
+    return;
+  }
+  if(q === 'yesterday'){ netSetRange(anchor, anchor, 'yesterday'); return; }
+  if(q === '7' || q === '30'){
+    const n = Number(q);
+    const dt = parseD(anchor); dt.setDate(dt.getDate() - (n - 1));
+    netSetRange(ymd(dt), anchor, q);
+    return;
+  }
+  if(q === 'month'){
+    openMonthPop('net');
+  }
+};
+$('#netDateRange').onclick = (e) => {
+  e.stopPropagation();
+  Cal.open('netDateRange', _netStart || _netRange.start || '', _netEnd || _netRange.end || '');
+};
+$('#btnNetShopAll').onclick = () => {
+  _netSel = _netOrder.slice();
+  saveNetSel();
+  renderNet();
+};
+$('#btnNetShopNone').onclick = () => {
+  _netSel = [];
+  saveNetSel();
+  renderNet();
+};
+$('#btnNetExport').onclick = () => {
+  if(!_netRange.months || !_netRange.months.length) return toast('还没有 NET 数据，先导入 AS Daily Report');
+  const sel = netSelStores();
+  if(!sel.length) return toast('请先勾选要导出的店铺（点「全选」可一次选 6 家）');
+  const s = _netStart || _netRange.start || '';
+  const e = _netEnd || _netRange.end || '';
+  if(!s || !e) return toast('请先选择日期区间');
+  const q = new URLSearchParams({ start: s, end: e, shops: sel.map(x => x.code).join('|') });
+  window.location = '/api/net/export?' + q;
+  toast('正在导出 NET Excel…');
+};
+
+let _netImporting = false;
+async function netImportFiles(fileList){
+  const files = Array.from(fileList || []).filter(Boolean);
+  if(!files.length) return;
+  if(_netImporting) return toast('正在导入中，请稍候…');
+  const valid = files.filter(f => /\.(xlsx|xls|xlsm)$/i.test(f.name || ''));
+  const invalidCnt = files.length - valid.length;
+  if(!valid.length) return toast('请选择 AS Daily Report 的 Excel 文件（.xlsx / .xls），支持一次多选批量导入');
+  const drop = $('#netDrop');
+  const oldHtml = drop ? drop.innerHTML : '';
+  _netImporting = true;
+  if(drop) drop.classList.add('busy');
+  const okList = [], failList = [];
+  try{
+    for(let i = 0; i < valid.length; i++){
+      const file = valid[i];
+      if(drop){
+        drop.innerHTML = `<span>${valid.length > 1 ? `批量导入 ${i + 1}/${valid.length}：` : '导入中：'}${esc(file.name)}</span>`;
+      }
+      try{
+        const r = await fetch('/api/net/import?name=' + encodeURIComponent(file.name), {
+          method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file,
+        });
+        let j = null;
+        try{ j = await r.json(); }catch(_){}
+        if(!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('导入失败（HTTP ' + r.status + '）'));
+        okList.push({
+          fileName: file.name,
+          month: j.month || (j.data && j.data.month) || '',
+          reportDate: (j.data && j.data.reportDate) || '',
+          skipped: !!j.skipped,
+          overwritten: !!j.overwritten,
+          prevReportDate: j.prevReportDate || '',
+          others: (j.months || []).map(m => m.month).filter(m => m && m !== (j.month || (j.data && j.data.month))),
+        });
+      }catch(err){
+        failList.push(`${file.name}：${(err && err.message) || err}`);
+      }
+    }
+    // 只对「有变动」的文件刷新：跳到其中报表日期最新的月份（1 号 ~ 报表日期）；
+    // 全部无变动/失败时不动页面、不重新请求，省时间
+    const changedList = okList.filter(x => !x.skipped);
+    if(changedList.length){
+      let latest = null;
+      for(const x of changedList) if(!latest || x.reportDate > latest.reportDate) latest = x;
+      if(latest && latest.month && latest.reportDate){
+        // 传 month 高亮，loadNetTab 归一化时若该月不是最新报表日所在月会自动取消高亮
+        await netSetRange(`${latest.month}-01`, latest.reportDate, 'month');
+      } else {
+        await loadNetTab();
+      }
+    }
+  } finally {
+    _netImporting = false;
+    if(drop){ drop.classList.remove('busy', 'over'); drop.innerHTML = oldHtml; }
+    const input = $('#netFile'); if(input) input.value = '';
+  }
+  // 汇总提示
+  if(okList.length){
+    const changed = okList.filter(x => !x.skipped);
+    const skipped = okList.filter(x => x.skipped);
+    const skippedMonths = [...new Set(skipped.map(x => x.month))];
+    let msg;
+    if(!changed.length){
+      msg = okList.length > 1
+        ? `已检查 ${okList.length} 个文件：数据均无变动，已跳过未覆盖（${skippedMonths.join('、')}）`
+        : `${skipped[0].month} NET 数据无变动，已跳过（未覆盖）`;
+    } else if(okList.length > 1){
+      const changedTxt = changed.map(x => `${x.month}${x.overwritten ? '（覆盖同月）' : '（新增）'}`).join('、');
+      msg = `已检查 ${okList.length} 个文件：${changed.length} 个有变动已更新（${changedTxt}）`
+        + (skipped.length ? `，${skipped.length} 个无变动已跳过（${skippedMonths.join('、')}）` : '');
+    } else {
+      const x = okList[0];
+      msg = `${x.month} NET 已更新${x.overwritten ? `（覆盖同月旧数据${x.prevReportDate ? '，原截至 ' + x.prevReportDate : ''}）` : '（新增月份）'}`
+        + (x.others.length ? ` · ${x.others.join('、')} 数据已保留` : '');
+    }
+    if(failList.length) msg += `；失败 ${failList.length} 个：${failList.join('；')}`;
+    if(invalidCnt) msg += `；已忽略非 Excel 文件 ${invalidCnt} 个`;
+    toast(msg);
+  } else {
+    toast('导入失败：' + (failList.join('；') || '没有可导入的文件'));
+  }
+}
+$('#netDrop').onclick = () => {
+  if(_netImporting) return;
+  const f = $('#netFile');
+  if(!f) return;
+  f.value = '';
+  f.click();
+};
+$('#netFile').onchange = (e) => {
+  const input = e.target;
+  netImportFiles(input.files);
+};
+// 拖拽导入：拖到选框上，或拖到 NET 页面任意位置均可
+(function bindNetDrop(){
+  const drop = $('#netDrop');
+  const hasFiles = (e) => {
+    const dt = e.dataTransfer;
+    if(!dt) return false;
+    const t = dt.types;
+    if(!t) return true;
+    return Array.prototype.indexOf.call(t, 'Files') >= 0 || Array.prototype.indexOf.call(t, 'application/x-moz-file') >= 0;
+  };
+  let depth = 0;
+  const setOver = (on) => {
+    document.body.classList.toggle('netDragging', on);
+    if(drop) drop.classList.toggle('over', on);
+  };
+  const onDragEnter = (e) => {
+    if(state.view !== 'net' || !hasFiles(e)) return;
+    e.preventDefault();
+    depth++;
+    setOver(true);
+  };
+  const onDragOver = (e) => {
+    if(state.view !== 'net' || !hasFiles(e)) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'copy'; } catch(_){}
+    setOver(true);
+  };
+  const onDragLeave = (e) => {
+    if(state.view !== 'net' || !hasFiles(e)) return;
+    depth = Math.max(0, depth - 1);
+    if(depth === 0) setOver(false);
+  };
+  const onDrop = (e) => {
+    if(state.view !== 'net' || !hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    setOver(false);
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if(!files || !files.length) return;
+    netImportFiles(files);
+  };
+  document.addEventListener('dragenter', onDragEnter);
+  document.addEventListener('dragover', onDragOver);
+  document.addEventListener('dragleave', onDragLeave);
+  document.addEventListener('drop', onDrop);
+})();
+
 // ================= 事件 =================
 $('#mainTabs').onclick = (e)=>{
   const b = e.target.closest('button'); if(!b) return;
@@ -8967,6 +9605,7 @@ $('#mainTabs').onclick = (e)=>{
   $('#viewCompetitor').classList.toggle('hidden', state.view!=='competitor');
   $('#viewArchive').classList.toggle('hidden', state.view!=='archive');
   $('#viewFeigua').classList.toggle('hidden', state.view!=='feigua');
+  $('#viewNet').classList.toggle('hidden', state.view!=='net');
   // 多店汇总（看全部店铺）/ 竞品（独立站点）/ 留存 / 飞瓜 不需要「单选店铺」下拉
   // 单店明细已改用 chips 多选，顶部单选下拉在单店页隐藏（商品/直播/退款仍需它选店）
   // 顶部单选下拉彻底退役（三个页面都改用多选 chips）；保留元素只为兼容旧代码引用
@@ -9072,7 +9711,7 @@ $('#sumQuick').onclick = (e)=>{
 document.addEventListener('click', (e)=>{
   const pop = $('#monthPop');
   if(!pop.classList.contains('show')) return;
-  if(e.target.closest('#monthPop') || e.target.closest('#btnMonth')) return;
+  if(e.target.closest('#monthPop') || e.target.closest('#btnMonth') || e.target.closest('#netMonthBtn')) return;
   if(e.target.closest('#presetSeg button[data-p="month"]')) return;   // 单店明细的「月」
   if(e.target.closest('#extraRangeSeg button[data-r="month"]')) return; // 商品页的「月」
   pop.classList.remove('show');
@@ -9911,7 +10550,7 @@ function initTabOrder(){
   const map = {};
   [...tabs.querySelectorAll('button')].forEach(b=>{ map[b.dataset.v]=b; });
   const saved = LS.get('tabOrder', null);
-  const base = ['summary','product','live','refund','single','competitor','feigua','archive'];
+  const base = ['summary','product','live','refund','single','competitor','feigua','archive','net'];
   let seq = (Array.isArray(saved) ? saved.filter(v=>map[v]) : []);
   // 新增「退款分析」页签：老用户存过排序（没有这个键），插到「直播复盘」后面，
   // 别让它孤零零排在最后或被 appendChild 顶到最前面。
@@ -11888,6 +12527,15 @@ manRestore().catch(()=>{});
 // 启动：登录状态（服务端启动 18 秒后自动探测，这里先展示上次结果并盯进度）
 loadLogins().then(d => {
   if (d && (d.checking || !d.ts)) scheduleLoginPoll(4000);
+  // 服务端启动约 18 秒后会自动复验（含过期的「需验证」状态）；前 90 秒每 5 秒轻量刷新一次，
+  // 探测一结束就更新横幅，不用等 3 分钟兜底轮询，也不会一直挂着旧的红条
+  if (d && d.auto) {
+    let left = 18;
+    const timer = setInterval(async () => {
+      if (--left <= 0) { clearInterval(timer); return; }
+      await loadLogins({ silent: true });
+    }, 5000);
+  }
 }).catch(()=>{});
 
 // 启动：自动抓取结果（今天有没有刷、刷成功没有）
@@ -12035,6 +12683,7 @@ loadMetricDefs().catch(()=>{});
 
   const BK_TYPES=[
     {id:'sales',label:'成交数据',desc:'成交汇总与交易 / 商品构成 / 载体账号下钻'},
+    {id:'net',label:'NET 日报',desc:'AS Daily Report 的 NET 月份数据（_Total 与每日 NET）'},
     {id:'extra',label:'商品 / 直播明细',desc:'商品・直播按天明细（数据量较大）'},
     {id:'refund',label:'退款明细',desc:'退款整月商品 / 原因 / 载体明细'},
     {id:'competitor',label:'竞品数据',desc:'竞品品牌 / 商品 / 店铺数据（不含导出历史）'},
@@ -12261,10 +12910,19 @@ loadMetricDefs().catch(()=>{});
     try{
       let r;
       try{ r=await uploadDone; } finally{ polling=false; }
+      const updated=Number(r.updated===undefined?r.files:r.updated)||0;
+      const skipped=Number(r.skipped)||0;
       impProg.value=100;
-      impStatus.textContent=`导入完成：${Number(r.files).toLocaleString()} 个文件（${fmtSize(r.bytes)}），页面即将刷新…`;
+      impStatus.textContent=`导入完成：更新 ${updated.toLocaleString()} 个文件`
+        + (skipped?`，无变动跳过 ${skipped.toLocaleString()} 个`:'')
+        + (updated===0?'（数据与备份一致，未覆盖任何文件）':'，页面即将刷新…');
       setStatus('');
-      setTimeout(()=>{ try{ location.reload(); }catch(e){} }, 1200);
+      if(updated===0){
+        // 全部无变动：不刷新页面，省时间
+        setTimeout(()=>{ lock(false); updatePlan(); }, 800);
+      } else {
+        setTimeout(()=>{ try{ location.reload(); }catch(e){} }, 1200);
+      }
     }catch(e){
       impStatus.textContent='导入失败：'+((e&&e.message)||e);
       impProg.value=0;

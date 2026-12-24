@@ -26,6 +26,7 @@ const dataBackup = require('./lib/dataBackup');
 const { saveDaily, loadDaily, listDates, loadRange, inferDataDate, summarize, summarizeTotal } = require('./lib/extraDaily');
 const refundLib = require('./lib/refund');
 const netReport = require('./lib/netReport');
+const compositionLib = require('./lib/composition');
 const { CARRIER_METRICS, carrierPivot } = require('./lib/carrier');
 const { buildCarrierAoa, buildCarrierMonthlyAoa, styleCarrierSheet } = require('./lib/carrierExport');
 const exportArchive = require('./lib/exportArchive');
@@ -209,11 +210,11 @@ function loadHistorySnapshots() {
       try {
         const j = JSON.parse(fs.readFileSync(path.join(snapDir, f), 'utf8'));
         if (!j || !j.shop) continue;
-        const cur = out[j.shop] || { daily: {}, carrier: [], account: [], product: [] };
+        const cur = out[j.shop] || { daily: {}, carrier: [], account: [], product: [], terminal: [], category: [], priceBand: [], crowd: [] };
         for (const [d, v] of Object.entries(j.daily || {})) if (!cur.daily[d]) cur.daily[d] = v;
-        if (j.carrier && j.carrier.length) cur.carrier = cur.carrier.concat(j.carrier);
-        if (j.account && j.account.length) cur.account = cur.account.concat(j.account);
-        if (j.product && j.product.length) cur.product = cur.product.concat(j.product);
+        for (const f of ['carrier', 'account', 'product', 'terminal', 'category', 'priceBand', 'crowd']) {
+          if (Array.isArray(j[f]) && j[f].length) cur[f] = (cur[f] || []).concat(j[f]);
+        }
         out[j.shop] = cur;
       } catch (e) {}
     }
@@ -308,11 +309,15 @@ function buildCache(shopName, file, hist) {
       carrier: (full && full.carrier && full.carrier.length) ? full.carrier : (h && h.carrier) || [],
       account: (full && full.account && full.account.length) ? full.account : (h && h.account) || [],
       product: (full && full.product && full.product.length) ? full.product : (h && h.product) || [],
+      terminal: (full && full.terminal && full.terminal.length) ? full.terminal : (h && h.terminal) || [],
+      category: (full && full.category && full.category.length) ? full.category : (h && h.category) || [],
+      priceBand: (full && full.priceBand && full.priceBand.length) ? full.priceBand : (h && h.priceBand) || [],
+      crowd: (full && full.crowd && full.crowd.length) ? full.crowd : (h && h.crowd) || [],
       carrierGmv: (full && full.carrierGmv) || (h && h.carrierGmv) || {},
     };
     return parts;
   };
-  for (const k of ['carrier', 'account', 'product']) {
+  for (const k of ['carrier', 'account', 'product', 'terminal', 'category', 'priceBand', 'crowd']) {
     Object.defineProperty(c, k, {
       enumerable: true, configurable: true,
       get() { return ensureParts()[k]; },
@@ -1896,7 +1901,7 @@ app.get('/api/carrier-daily', (req, res) => {
   const metric = CARRIER_METRICS.includes(req.query.metric) ? req.query.metric : '成交金额';
   // align=true：以「成交概览」为准，把载体表覆盖不到的差额单列为「未归类差额」，
   // 保证合计恒等于罗盘成交金额（差 0）。去重只能解决改名重复，源表缺行/「更多账号」重叠要靠它。
-  const { CARRIERS, data, dates, dupDropped, dupAmount, align } = carrierPivot(cache, s, e, { align: true, metric });
+  const { CARRIERS, data, dates, scale, dupDropped, dupAmount, align } = carrierPivot(cache, s, e, { align: true, metric });
   // 差额自检：只跟「有载体数据的那些天」的成交概览比，否则大区间里没抓载体的日子会被算成假差异。
   // 换成别的指标时没有可比基准（概览里没有同日同口径的对照），diff 给 null，页面不显示差额提示。
   let diff = null;
@@ -1923,7 +1928,7 @@ app.get('/api/carrier-daily', (req, res) => {
     }
   }
   res.json({
-    carriers: CARRIERS, dates, data, range: { start: s, end: e },
+    carriers: CARRIERS, dates, data, scale, range: { start: s, end: e },
     shopName: multi ? `${realNames.length} 店合计` : realNames[0],
     shopNames: realNames,
     multiShop: multi,
@@ -7406,6 +7411,135 @@ app.post('/api/net/import', (req, res) => {
       finish(400, { error: e.message || '导入失败' });
     }
   });
+});
+
+/**
+ * 罗盘各类构成（终端 / 品类 / 商品 / 价格带 / 人群）
+ * 数据来源：成交分析导出中的对应 sheet，解析进 cache（terminal/category/priceBand/crowd/product）。
+ * 单店明细页面下方「罗盘构成」面板 + 导出 Excel 共用。
+ */
+function compositionForReq(req, opts2 = {}) {
+  const kindRaw = String(req.query.kind || 'terminal');
+  const kind = ['terminal', 'category', 'product', 'priceBand', 'crowd'].includes(kindRaw) ? kindRaw : 'terminal';
+  const shopsParam = req.query.shops ? String(req.query.shops).split('|').filter(Boolean) : null;
+  const active = activeShop();
+  const names = shopsParam && shopsParam.length ? shopsParam : (active ? [active.name] : []);
+  if (!names.length) return { error: '未选择店铺', status: 404 };
+  const { realNames, caches } = carrierCacheFor(names);
+  if (!caches.length) return { error: '无数据', status: 404 };
+  let s = String(req.query.start || '').trim();
+  let e = String(req.query.end || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) {
+    const starts = caches.map((c) => c.meta && c.meta.rangeStart).filter(Boolean).sort();
+    const ends = caches.map((c) => c.meta && c.meta.rangeEnd).filter(Boolean).sort();
+    s = starts[0] || ''; e = ends[ends.length - 1] || '';
+  }
+  if (!s || !e) return { error: '日期区间无效', status: 400 };
+  if (s > e) { const t = s; s = e; e = t; }
+  const field = kind;
+  const rows = [];
+  for (const c of caches) {
+    const arr = c[field] || [];
+    for (const r of arr) rows.push(r);
+  }
+  const opt = {
+    start: s, end: e,
+    sale: String(req.query.sale || '全部'),
+    level: Number(req.query.level) || 1,
+    carrier: String(req.query.carrier || '全部'),
+    limit: Number(req.query.limit) || 300,
+  };
+  const out = compositionLib.buildComposition(kind, rows, opt);
+  // 上期（紧邻的等长区间）用于「环比」：与罗盘一样在数值下方显示涨跌%
+  if (!opts2.noPrev) {
+    const dayMs = (t) => Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10));
+    const fmtDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+    const span = Math.round((dayMs(e) - dayMs(s)) / 86400000) + 1;
+    const pE = dayMs(s) - 86400000, pS = pE - (span - 1) * 86400000;
+    const prevOpt = { ...opt, start: fmtDay(pS), end: fmtDay(pE) };
+    const prevOut = compositionLib.buildComposition(kind, rows, prevOpt);
+    if (prevOut.days > 0) {
+      const strip = (r) => { if (!r) return r; const { trend, ...rest } = r; return rest; };
+      out.prev = {
+        start: prevOpt.start, end: prevOpt.end, days: prevOut.days,
+        rows: (prevOut.rows || []).map(strip),
+        total: prevOut.total ? strip(prevOut.total) : null,
+      };
+    } else out.prev = null;
+  }
+  const multi = realNames.length > 1;
+  // 各店每日是否有数据（用于提示"有成交但无构成明细"，例如 2025-09 前老导出没有构成 sheet）
+  let dailyDays = 0;
+  const dset = new Set();
+  for (const c of caches) for (const [d, row] of Object.entries(c.daily || {})) {
+    if (d < s || d > e) continue;
+    const hasAny = row && Object.keys(row).length && Object.values(row).some((v) => v && typeof v === 'object' && Object.values(v).some((x) => Number(x)));
+    if (hasAny) dset.add(d);
+  }
+  dailyDays = dset.size;
+  return {
+    ok: true, kind, start: s, end: e,
+    shopName: multi ? `${realNames.length} 店合计` : realNames[0],
+    shopNames: realNames, multiShop: multi,
+    dailyDays, ...out,
+  };
+}
+
+app.get('/api/composition', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).json({ error: '仅允许本机操作' });
+  try {
+    const r = compositionForReq(req);
+    if (r.error) return res.status(r.status || 400).json({ error: r.error });
+    res.json(r);
+  } catch (err) {
+    res.status(500).json({ error: err.message || '读取构成数据失败' });
+  }
+});
+
+const COMP_LABEL = { terminal: '终端构成', category: '品类构成', product: '商品构成', priceBand: '价格带构成', crowd: '人群构成' };
+app.get('/api/composition-export', (req, res) => {
+  if (!isLocalReq(req)) return res.status(403).send('仅允许本机操作');
+  try {
+    const r = compositionForReq(req, { noPrev: true });
+    if (r.error) return res.status(r.status || 400).send(r.error);
+    // 导出按界面「指标配置」所选列（cols=key|key…）；没传则导出全部指标
+    const wantCols = req.query.cols ? String(req.query.cols).split(/[|,]/).map((x) => x.trim()).filter(Boolean) : null;
+    const cols = (r.columns || []).filter((c) => c.key === 'name' || !wantCols || wantCols.includes(c.key));
+    const aoa = [];
+    aoa.push([`${COMP_LABEL[r.kind] || r.kind} · ${r.shopName}`]);
+    aoa.push([`${r.start} ~ ${r.end} · ${r.days} 天有数据 · ${r.note || ''}`]);
+    aoa.push([]);
+    aoa.push(cols.map((c) => c.label));
+    const headerRow = aoa.length - 1;
+    const pushRow = (row) => aoa.push(cols.map((c) => {
+      const v = row ? row[c.key] : '';
+      return (v === null || v === undefined) ? '' : v;
+    }));
+    for (const row of (r.rows || [])) pushRow(row);
+    if (r.total) pushRow(r.total);
+    aoa.push([]);
+    aoa.push(['说明', '数据来自抖店罗盘「成交分析」导出的构成明细；多日区间可加量相加，占比/比率/单价按区间重算（无分子分母的按金额加权/反推订单量近似）。']);
+    aoa.push(['说明', `明细天数：${r.days} 天（区间内 ${r.dailyDays || 0} 天有成交数据；2025-09-07 前的老导出不含部分构成明细）`]);
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = headerRow + 1; R <= range.e.r; R++) {
+      for (let C = 0; C < cols.length; C++) {
+        const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+        if (!cell || typeof cell.v !== 'number') continue;
+        const tp = cols[C].type;
+        cell.z = tp === 'pct' ? '0.00%' : (tp === 'int' ? '#,##0' : '#,##0.00');
+      }
+    }
+    ws['!cols'] = cols.map((c) => ({ wch: c.type === 'text' ? (c.key === 'name' ? 30 : 22) : 16 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, (COMP_LABEL[r.kind] || '构成').slice(0, 31));
+    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+    const shopLabel = r.multiShop ? `${r.shopNames.length}店合计` : r.shopName;
+    const fn = `${COMP_LABEL[r.kind] || r.kind}_${shopLabel}_${r.start}_${r.end}.xlsx`.replace(/[\\/:*?"<>|]/g, '_');
+    sendExport(res, { buf, fname: fn, kind: 'composition', label: COMP_LABEL[r.kind] || '罗盘构成', range: `${r.start}~${r.end}`, rows: (r.rows || []).length });
+  } catch (err) {
+    res.status(500).send('导出构成失败：' + (err.message || err));
+  }
 });
 
 app.listen(PORT, HOST, () => {

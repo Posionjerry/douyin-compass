@@ -182,7 +182,7 @@
   .impSum b{font-weight:600}
   .impTableWrap{overflow:auto;flex:1;min-height:140px;border:1px solid var(--line-2);border-radius:8px}
   .impTable{width:100%;border-collapse:collapse;font-size:12.5px}
-  .impTable th{position:sticky;top:0;background:#fafbfc;z-index:1;text-align:left;font-weight:550;
+  .impTable th{position:sticky;top:0;background:#fafbfc;z-index:3;text-align:left;font-weight:550;
     color:var(--text-2);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line-2)}
   .impTable td{padding:7px 10px;border-bottom:1px solid var(--line-2);text-align:left;white-space:nowrap;vertical-align:middle}
   .impTable tr:last-child td{border-bottom:0}
@@ -419,12 +419,14 @@
 
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{padding:8px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-2)}
-  th{font-weight:550;color:var(--text-2);font-size:12.5px;background:#fafbfc;position:sticky;top:0;z-index:1}
+  th{font-weight:550;color:var(--text-2);font-size:12.5px;background:#fafbfc;position:sticky;top:0;z-index:3}
   /* 多店时跨店无法合并的列：表头标一下，别让人以为是漏抓 */
   th.rawOnlyCol{color:var(--text-3)}
   th.rawOnlyCol .hint{font-weight:400;font-size:11.5px;color:var(--warn,#c47f17);margin-left:2px}
-  td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:2}
-  th:first-child{background:#fafbfc}
+  /* 首列冻结分层：正文首列 z=2，表头行 z=3，表头首格 z=4
+     —— 之前表头和正文首列都是 z=2，向下滚动时正文首个日期会盖住「日期」表头（2026-12-24 用户截图） */
+  td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:2}
+  th:first-child{text-align:left;position:sticky;left:0;background:#fafbfc;z-index:4}
   tbody tr:hover td{background:#fafbfc}
   tbody tr:hover td:first-child{background:#fafbfc}
   td.num{font-variant-numeric:tabular-nums}
@@ -445,6 +447,32 @@
   #carrierTable .carName{display:block;text-align:center}
   #carrierTable .carPct{display:block;font-size:10px;font-weight:400;color:var(--text-2);
     line-height:1.3;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+  /* —— 罗盘构成面板（终端/品类/商品/价格带/人群，各自独立成块） —— */
+  .compPanel .panel-h{row-gap:7px}
+  .compPanel .panel-h .seg{padding:2px}
+  .compBody{max-height:380px;overflow:auto}
+  .compTable{width:100%;border-collapse:collapse;font-size:12.5px}
+  .compTable th{position:sticky;top:0;background:#f8fafc;z-index:1;padding:7px 9px;text-align:right;white-space:nowrap;
+    border-bottom:1px solid var(--line);color:var(--text-2);font-weight:600}
+  .compTable th:first-child{text-align:left}
+  .compTable td{padding:7px 9px;border-bottom:1px solid var(--line-2);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .compTable td:first-child{text-align:left}
+  .compTable td.compName{max-width:360px;white-space:normal;line-height:1.45;word-break:break-all}
+  .compTable tr.compStrong td{font-weight:700}
+  .compTable tr.compTotal td{font-weight:700;background:#fafbfc;border-top:1px solid var(--line)}
+  html[data-theme="dark"] .compTable th{background:#1f242c}
+  html[data-theme="dark"] .compTable tr.compTotal td{background:#232a33}
+  .compSearch{font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-family:inherit;width:170px}
+  /* 直播趋势图：悬浮提示（鼠标移到图上显示当天各指标具体数额） */
+  .liveTip{position:absolute;display:none;pointer-events:none;z-index:6;min-width:178px;background:#fff;
+    border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.6;
+    box-shadow:0 8px 22px rgba(15,23,42,.13);font-variant-numeric:tabular-nums}
+  .liveTip .ltDate{font-weight:700;font-size:12px;color:var(--text);margin-bottom:4px}
+  .liveTip .ltRow{display:flex;justify-content:space-between;gap:16px;color:var(--text-3)}
+  .liveTip .ltRow b{font-weight:550;color:var(--text-2);margin-left:10px}
+  .liveTip .ltRow.on{color:var(--brand);font-weight:700}
+  .liveTip .ltRow.on b{color:var(--brand);font-weight:700}
+  html[data-theme="dark"] .liveTip{background:#1f242c;border-color:#2e3744;box-shadow:0 8px 22px rgba(0,0,0,.45)}
   /* NET 页：6 店 × 每日 NET 宽表（首列/表头吸附） */
   /* NET 导入选框：拖入 Excel 或点击选择（紧凑版 .impDrop） */
   .netDrop{display:inline-flex;flex-direction:row;align-items:center;gap:8px;padding:7px 14px;border-radius:8px;
@@ -466,8 +494,9 @@
   #netDailyWrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
   #netTable{width:max-content;min-width:100%}
   #netTable th,#netTable td{padding:7px 10px;font-size:12.5px;white-space:nowrap;border-bottom:1px solid var(--line-2)}
-  #netTable thead th{position:sticky;top:0;background:#fafbfc;z-index:2}
-  #netTable td:first-child,#netTable th:first-child{position:sticky;left:0;text-align:left;z-index:3;background:var(--panel);min-width:228px}
+  #netTable thead th{position:sticky;top:0;background:#fafbfc;z-index:3}
+  #netTable td:first-child{position:sticky;left:0;text-align:left;z-index:2;background:var(--panel);min-width:228px}
+  #netTable th:first-child{position:sticky;left:0;text-align:left;z-index:4;background:#fafbfc;min-width:228px}
   #netTable thead th:first-child{background:#fafbfc;z-index:4}
   #netTable th.num,#netTable td.num{text-align:right;font-variant-numeric:tabular-nums}
   #netTable tr.netTotal td{font-weight:700;background:#f4f7fb !important;border-top:2px solid var(--line)}
@@ -688,7 +717,9 @@
   /* ===== 单店明细 · 区块拖拽排序 ===== */
   .blockHandle{cursor:grab}
   .blockHandle .grip{color:#c4c9d1;font-size:11px;letter-spacing:-1px;margin-right:-2px;cursor:grab;
-    transition:color .12s;user-select:none}
+    transition:color .12s;user-select:none;-webkit-user-select:none}
+  /* 拖动区块标题时不允许拖选文字（否则松手后标题会留一段蓝色选区） */
+  .blockDragActive, .blockDragActive *{-webkit-user-select:none !important;user-select:none !important}
   .blockHandle:hover .grip{color:#8b939e}
   [data-block].blockDragging{opacity:.45}
   [data-block].blockDropBefore{box-shadow:inset 0 3px 0 var(--brand)}
@@ -1053,6 +1084,84 @@
   html[data-skin="1"] .mainTabs button.on{background:rgba(255,255,255,.92)}
   html[data-skin="1"] .topMoreMenu,html[data-skin="1"] .calPop,html[data-skin="1"] .monthPop{background:rgba(255,255,255,.97)}
 
+
+  /* ===== 罗盘构成 · 罗盘风格重设计（2026-12-24）=====
+     参考罗盘终端构成页：留白卡片 + 图标主指标 + 数值下方环比/迷你趋势，降噪好读 */
+  #viewSingle .compPanel{background:var(--panel);border:1px solid var(--line-2);border-radius:14px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(16,24,40,.03);margin-bottom:14px}
+  #viewSingle .compPanel .panel-h{background:transparent;border-bottom:none;padding:16px 18px 10px;gap:10px;row-gap:8px;align-items:center}
+  #viewSingle .compPanel .panel-h h3{font-size:15.5px;font-weight:650;letter-spacing:-.1px;color:var(--text)}
+  #viewSingle .compPanel .panel-h h3::before{display:none}
+  #viewSingle .compPanel .panel-h .seg{background:#f2f4f8;padding:3px;border-radius:9px}
+  html[data-theme="dark"] #viewSingle .compPanel .panel-h .seg{background:#1d2533}
+  #viewSingle .compPanel .panel-h .seg button{padding:4px 12px;font-size:12px;border-radius:7px;font-weight:500}
+  #viewSingle .compPanel .panel-h .sm{padding:5px 12px;font-size:12px;border-radius:8px}
+  .compMeta{font-size:12px;color:var(--text-3);font-weight:400;display:inline-flex;align-items:center;flex-wrap:wrap;gap:1px}
+  .cInfo{display:inline-flex;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);color:var(--text-3);
+    font-size:10px;font-style:normal;font-weight:600;align-items:center;justify-content:center;margin:0 2px 0 6px;cursor:help;
+    background:var(--panel);vertical-align:-2px;line-height:1}
+  .cWarn{color:#b45309;font-size:11px;margin-left:7px;cursor:help;border-bottom:1px dashed #e2b96f}
+  #viewSingle .compBody{max-height:540px;overflow:auto;padding:0 6px 6px}
+  #viewSingle table.compTable{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;background:transparent}
+  #viewSingle .compTable thead th{position:sticky;top:0;z-index:4;background:var(--panel);color:var(--text-3);
+    font-size:11.5px;font-weight:550;letter-spacing:.2px;padding:9px 12px 10px;text-align:right;white-space:nowrap;
+    border-bottom:1px solid var(--line);box-shadow:none;vertical-align:bottom}
+  #viewSingle .compTable thead th:first-child{text-align:left;left:0;z-index:5;background:var(--panel)}
+  #viewSingle .compTable thead th.sortTh{cursor:pointer;user-select:none;-webkit-user-select:none}
+  #viewSingle .compTable thead th.sortTh:hover{color:var(--brand)}
+  #viewSingle .compTable thead th.onSort{color:var(--brand)}
+  .sortIco{font-size:9.5px;color:#c3cad4;margin-left:3px;letter-spacing:-1px;font-weight:400}
+  #viewSingle .compTable th.onSort .sortIco,#viewSingle .compTable th.sortTh:hover .sortIco{color:var(--brand)}
+  #viewSingle .compTable tbody td{padding:11px 12px;border-bottom:1px solid var(--line-2);text-align:right;vertical-align:middle;
+    white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--panel);color:var(--text-2);font-size:12.5px}
+  #viewSingle .compTable tbody td:first-child{text-align:left;position:sticky;left:0;z-index:2;background:var(--panel);
+    max-width:340px;white-space:normal}
+  #viewSingle .compTable tbody tr:last-child td{border-bottom:none}
+  #viewSingle .compTable tbody tr:hover td{background:#f7f9fc}
+  #viewSingle .compTable tbody tr:hover td:first-child{background:#f7f9fc}
+  html[data-theme="dark"] #viewSingle .compTable tbody tr:hover td{background:#1b2432}
+  html[data-theme="dark"] #viewSingle .compTable tbody tr:hover td:first-child{background:#1b2432}
+  #viewSingle .compTable .cv{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
+  #viewSingle .compTable .cs{display:block;font-size:10.5px;font-weight:500;line-height:1.35;margin-top:2px;color:var(--text-3);letter-spacing:.1px}
+  #viewSingle .compTable .cs.up{color:var(--green)}
+  #viewSingle .compTable .cs.down{color:var(--red)}
+  #viewSingle .compTable .cs.flat{color:var(--text-3)}
+  #viewSingle .compTable .spark{display:block;margin:4px 0 1px auto;width:92px;height:22px}
+  .compNameCell{display:flex;align-items:center;gap:9px;min-width:0;text-align:left}
+  .compIco{width:26px;height:26px;border-radius:7px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+    color:#fff;font-size:11.5px;font-weight:700;letter-spacing:-.3px;line-height:1}
+  .cpname{font-size:13px;font-weight:550;color:var(--text);line-height:1.35;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;max-width:280px}
+  .cpname.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:300px;word-break:break-word}
+  .csub{font-size:11px;color:var(--text-3);margin-top:1px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;max-width:280px;font-variant-numeric:tabular-nums}
+  #viewSingle .compTable tbody tr.compStrong td{background:var(--panel)}
+  #viewSingle .compTable tbody tr.compStrong td .cv{font-weight:700;font-size:13.5px}
+  #viewSingle .compTable tbody tr.compTotalRow td{background:#fafbfc;border-top:1px solid var(--line)}
+  #viewSingle .compTable tbody tr.compTotalRow td .cv{font-weight:700}
+  html[data-theme="dark"] #viewSingle .compTable tbody tr.compTotalRow td{background:#1a212c}
+  #viewSingle .compTable td.cidCell{color:var(--text-3);font-size:11.5px;text-align:left;font-variant-numeric:tabular-nums}
+  #viewSingle .compTable td.empty{text-align:center;color:var(--text-3);padding:28px 12px;font-weight:400}
+  #viewSingle .compSearch{font-size:12px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-family:inherit;
+    width:172px;background:var(--panel);color:var(--text)}
+
+  /* ===== 卡片顺序弹窗（顶部「卡片顺序」按钮打开，不在每张卡片标题上堆按钮） ===== */
+  .boList{display:flex;flex-direction:column;gap:6px}
+  .boRow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line-2);border-radius:9px;background:var(--panel)}
+  .boRow .boIdx{width:18px;flex:none;text-align:right;color:var(--text-3);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .boRow .boName{flex:1;min-width:0;font-size:13px;font-weight:550;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .boRow .boTag{font-size:11px;color:var(--text-3);flex:none}
+  .boRow .boBtns{display:inline-flex;gap:4px;flex:none}
+  .boRow .boBtns button{width:26px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    border:1px solid var(--line);background:var(--panel);color:var(--text-2);border-radius:6px;font-size:12px;line-height:1;
+    cursor:pointer;font-family:inherit}
+  .boRow .boBtns button:hover:not(:disabled){color:var(--brand);border-color:#bcd6ff;background:var(--brand-soft)}
+  .boRow .boBtns button:disabled{opacity:.28;cursor:default;pointer-events:none}
+  html[data-theme="dark"] .boRow .boBtns button{background:#1e2532;border-color:var(--line);color:var(--text-2)}
+  html[data-theme="dark"] .boRow .boBtns button:hover:not(:disabled){background:var(--brand-soft);border-color:#3b5b8c;color:var(--brand)}
+  /* 拖拽手柄平时隐藏，hover 标题栏才显示，减少视觉噪音 */
+  .blockHandle .grip{opacity:0;transition:opacity .12s,color .12s}
+  .blockHandle:hover .grip{opacity:1}
 </style>
 </head>
 <body>
@@ -1110,6 +1219,7 @@
       <span class="pill mute"><span class="d"></span>等待检查…</span>
     </span>
     <div class="spacer"></div>
+    <button class="sm" id="btnBlockOrder" style="display:none" title="调整单店明细里各卡片的上下顺序">卡片顺序</button>
     <button class="sm" id="loginRecheck">立即检查</button>
     <button class="sm" id="loginOpen">详情</button>
   </div>
@@ -1279,6 +1389,25 @@
           不含达人代播/合作直播。所以这里的直播成交合计会<b>小于</b>成交页「载体构成」里的直播，
           差额就是达播那部分——要看达播请到「成交」页看载体构成。</div>
         <div id="liveScopeNum" style="margin-top:5px;color:var(--text-3)"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="liveChartPanel" style="display:none">
+      <div class="panel-h">
+        <h3>直播趋势</h3>
+        <span class="hint" id="liveChartHint"></span>
+        <div class="spacer"></div>
+        <div class="seg" id="liveChartTabs" title="切换趋势图指标（按天取直播复盘「整体」行；多店为各店相加）">
+          <button data-m="watch">观看次数</button>
+          <button data-m="people">成交人数</button>
+          <button data-m="gmv" class="on">GMV</button>
+          <button data-m="duration">直播时长</button>
+          <button data-m="watchPerHour">单小时观看</button>
+          <button data-m="gmvPerHour">单小时GMV</button>
+        </div>
+      </div>
+      <div class="panel-b" style="padding:8px 16px 12px">
+        <div id="liveChartWrap" style="position:relative;width:100%;height:250px"></div>
       </div>
     </div>
 
@@ -1921,6 +2050,18 @@
     </div>
     <div class="cards" id="cards" data-block="cards"></div>
 
+    <div class="panel" id="carrierPanel" data-block="carrier">
+      <div class="panel-h">
+        <h3>载体成交（按天）</h3><span class="hint" id="carrierHint"></span>
+        <div class="spacer"></div>
+        <label class="hint" for="carrierMetric" style="margin-right:6px">指标</label>
+        <select id="carrierMetric" title="对应罗盘「载体/账号构成 → 指标配置」，切换后表格和导出一致"
+          style="font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;font-family:inherit;margin-right:8px"></select>
+        <button class="sm" id="btnCarrierExport" title="导出的 Excel 同时包含「按月汇总」和「按天明细」两张表">导出 Excel</button>
+      </div>
+      <div class="panel-b" id="carrierBody" style="max-height:70vh"><table id="carrierTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+
     <div class="panel" id="cmpPanel" data-block="cmp">
       <div class="panel-h">
         <h3>三口径对比</h3>
@@ -1942,16 +2083,88 @@
       <div class="panel-b" style="max-height:420px"><table id="dailyTable"><thead></thead><tbody></tbody></table></div>
     </div>
 
-    <div class="panel" id="carrierPanel" data-block="carrier">
+    <!-- 罗盘构成：每个构成各自独立成块（独立筛选 / 独立指标配置 / 独立导出），不混在一起 -->
+    <div class="panel compPanel" id="compPanel-terminal" data-comp="terminal" data-block="comp-terminal">
       <div class="panel-h">
-        <h3>载体成交（按天）</h3><span class="hint" id="carrierHint"></span>
+        <h3>终端构成</h3>
+        <span class="hint" id="compHint-terminal"></span>
         <div class="spacer"></div>
-        <label class="hint" for="carrierMetric" style="margin-right:6px">指标</label>
-        <select id="carrierMetric" title="对应罗盘「载体/账号构成 → 指标配置」，切换后表格和导出一致"
-          style="font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;font-family:inherit;margin-right:8px"></select>
-        <button class="sm" id="btnCarrierExport" title="导出的 Excel 同时包含「按月汇总」和「按天明细」两张表">导出 Excel</button>
+        <div class="seg" id="compSaleSeg-terminal" title="售卖类型筛选（罗盘终端构成页左上角筛选）">
+          <button data-s="全部" class="on">全部</button>
+          <button data-s="自营">自营</button>
+          <button data-s="合作">合作</button>
+        </div>
+        <button class="sm compCfgBtn" data-comp="terminal" title="选择终端构成要显示哪些指标列">指标配置</button>
+        <button class="sm compExpBtn" data-comp="terminal" title="按当前指标列与筛选项导出 Excel">导出 Excel</button>
       </div>
-      <div class="panel-b" id="carrierBody" style="max-height:70vh"><table id="carrierTable"><thead></thead><tbody></tbody></table></div>
+      <div class="panel-b compBody" id="compBody-terminal"><table class="compTable" id="compTable-terminal"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel compPanel" id="compPanel-category" data-comp="category" data-block="comp-category">
+      <div class="panel-h">
+        <h3>品类构成</h3>
+        <span class="hint" id="compHint-category"></span>
+        <div class="spacer"></div>
+        <div class="seg" id="compLevelSeg-category" title="类目层级（罗盘品类构成按类目逐级展开）">
+          <button data-l="1" class="on">一级</button>
+          <button data-l="2">二级</button>
+          <button data-l="3">三级</button>
+          <button data-l="4">四级</button>
+        </div>
+        <button class="sm compCfgBtn" data-comp="category" title="选择品类构成要显示哪些指标列">指标配置</button>
+        <button class="sm compExpBtn" data-comp="category" title="按当前指标列与筛选项导出 Excel">导出 Excel</button>
+      </div>
+      <div class="panel-b compBody" id="compBody-category"><table class="compTable" id="compTable-category"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel compPanel" id="compPanel-product" data-comp="product" data-block="comp-product">
+      <div class="panel-h">
+        <h3>商品构成</h3>
+        <span class="hint" id="compHint-product"></span>
+        <div class="spacer"></div>
+        <input type="text" id="compSearch-product" class="compSearch" placeholder="搜索商品名称 / 编号" autocomplete="off">
+        <div class="seg" id="compCarrierSeg-product" title="载体筛选（罗盘商品构成顶部：全部·直播·短视频·图文·商品卡·其他）">
+          <button data-c="全部" class="on">全部</button>
+          <button data-c="直播">直播</button>
+          <button data-c="短视频">短视频</button>
+          <button data-c="图文">图文</button>
+          <button data-c="商品卡">商品卡</button>
+          <button data-c="其他">其他</button>
+        </div>
+        <button class="sm compCfgBtn" data-comp="product" title="选择商品构成要显示哪些指标列">指标配置</button>
+        <button class="sm compExpBtn" data-comp="product" title="按当前指标列与筛选项导出 Excel">导出 Excel</button>
+      </div>
+      <div class="panel-b compBody" id="compBody-product"><table class="compTable" id="compTable-product"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel compPanel" id="compPanel-priceBand" data-comp="priceBand" data-block="comp-priceBand">
+      <div class="panel-h">
+        <h3>价格带构成</h3>
+        <span class="hint" id="compHint-priceBand"></span>
+        <div class="spacer"></div>
+        <button class="sm compCfgBtn" data-comp="priceBand" title="选择价格带构成要显示哪些指标列">指标配置</button>
+        <button class="sm compExpBtn" data-comp="priceBand" title="按当前指标列导出 Excel">导出 Excel</button>
+      </div>
+      <div class="panel-b compBody" id="compBody-priceBand"><table class="compTable" id="compTable-priceBand"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="panel compPanel" id="compPanel-crowd" data-comp="crowd" data-block="comp-crowd">
+      <div class="panel-h">
+        <h3>人群构成</h3>
+        <span class="hint" id="compHint-crowd"></span>
+        <div class="spacer"></div>
+        <div class="seg" id="compCarrierSeg-crowd" title="载体筛选（罗盘人群构成顶部：全部·直播·短视频·图文·商品卡·其他）">
+          <button data-c="全部" class="on">全部</button>
+          <button data-c="直播">直播</button>
+          <button data-c="短视频">短视频</button>
+          <button data-c="图文">图文</button>
+          <button data-c="商品卡">商品卡</button>
+          <button data-c="其他">其他</button>
+        </div>
+        <button class="sm compCfgBtn" data-comp="crowd" title="选择人群构成要显示哪些指标列">指标配置</button>
+        <button class="sm compExpBtn" data-comp="crowd" title="按当前指标列与筛选项导出 Excel">导出 Excel</button>
+      </div>
+      <div class="panel-b compBody" id="compBody-crowd"><table class="compTable" id="compTable-crowd"><thead></thead><tbody></tbody></table></div>
     </div>
   </div>
 
@@ -2174,6 +2387,19 @@
     <div class="modal-f">
       <button data-close="1">取消</button>
       <button class="primary" id="mtrApply">确定</button>
+    </div>
+  </div>
+</div>
+<div class="mask" id="maskBlockOrder">
+  <div class="modal" style="width:470px;max-height:82vh">
+    <div class="modal-h">卡片顺序<span class="hint" style="margin-left:10px;font-weight:400">单店明细的卡片，用 ↑ ↓ 调整上下位置</span>
+      <button class="x" data-close="1">×</button></div>
+    <div class="modal-b">
+      <div class="boList" id="blockOrderList"></div>
+    </div>
+    <div class="modal-f">
+      <button id="blockOrderReset" style="margin-right:auto">恢复默认顺序</button>
+      <button class="primary" data-close="1">完成</button>
     </div>
   </div>
 </div>
@@ -3174,6 +3400,7 @@ const state = {
   singleShopTabs:[],   // 单店明细的快捷店铺标签（独立于多店汇总的 selectedShops）
   extraKind:'product', extraRange:'7d', extraCarrier:'全部', extraView:'sum', extraData:null, extraCols:[],
   extraDStart:null, extraDEnd:null, extraDays:[], extraSearch:'', extraSort:null,
+  liveChartMetric:'gmv', liveChartData:null,
   rfRange:'7d', rfStart:null, rfEnd:null, hxStart:null, hxEnd:null,
   refRange:'7d', refStart:null, refEnd:null, refScope:'pay',
   refMonth:null, refData:null, refDetail:null,
@@ -3212,6 +3439,19 @@ state.carrierMetric = LS.get('carrierMetric', '成交金额') || '成交金额';
 state.arPromoOpen = LS.get('arPromoOpen', false) === true;
 // 留存卡片的排序方式（默认按数据日期从早到晚，跟活动日历同向）；选一次就记住
 state.arSort = LS.get('arSort', 'time-asc') || 'time-asc';
+// 关掉重开也要记住的偏好：单店口径、多店汇总区间、商品/直播的日期档与载体
+const _isYmd = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+state.scope = ['全店', '自营', '合作(达播)'].includes(LS.get('singleScope', '全店')) ? LS.get('singleScope', '全店') : '全店';
+state.sumStart = _isYmd(LS.get('sumStart', null)) ? LS.get('sumStart', null) : null;
+state.sumEnd = _isYmd(LS.get('sumEnd', null)) ? LS.get('sumEnd', null) : null;
+(() => {
+  const er = LS.get('extraRange', '7d');
+  state.extraRange = ['1d', '7d', '30d', 'day', 'week', 'month', 'custom'].includes(er) ? er : '7d';
+  state.extraDStart = _isYmd(LS.get('extraDStart', null)) ? LS.get('extraDStart', null) : null;
+  state.extraDEnd = _isYmd(LS.get('extraDEnd', null)) ? LS.get('extraDEnd', null) : null;
+  const ec = LS.get('extraCarrier', '全部');
+  state.extraCarrier = ['全部', '直播', '短视频', '商品卡', '图文'].includes(ec) ? ec : '全部';
+})();
 // 恢复上次在「单店明细」选的日期档位：换店铺、关掉重开都保持同一个区间。
 // 历史上存过 live 档的（实时功能已下线）当没存过；自定义档要连具体起止日一起恢复。
 (() => {
@@ -3725,7 +3965,9 @@ const Cal = {
   },
   apply(target,s,e,keepPreset){
     if(target==='sumDateRange'){
-      state.sumStart=s; state.sumEnd=e; $('#sumDateTxt').textContent=s+' 至 '+e; loadSummary();
+      state.sumStart=s; state.sumEnd=e; $('#sumDateTxt').textContent=s+' 至 '+e;
+      LS.set('sumStart', s); LS.set('sumEnd', e);
+      loadSummary();
     } else if(target==='rfDateRange'){
       state.rfStart=s; state.rfEnd=e;
       $('#rfDateTxt').textContent=s+' 至 '+e;
@@ -3741,6 +3983,7 @@ const Cal = {
     } else if(target==='extraDateRange'){
       if(!s || !e){ state.extraDStart=null; state.extraDEnd=null; $('#extraDateTxt').textContent='未选择'; return; }
       state.extraDStart=s; state.extraDEnd=e;
+      LS.set('extraDStart', s); LS.set('extraDEnd', e);
       $('#extraDateTxt').textContent=s===e ? s : (s+' 至 '+e);
       const days = Math.round((parseD(e)-parseD(s))/86400000)+1;
       if(days > 400) toast(`已选 ${days} 天，超过罗盘保留期（约 1 年），超出部分会抓不到数据`);
@@ -4242,6 +4485,7 @@ function applyMonthPick(){
     const last = state.extraDays && state.extraDays.length ? parseD(state.extraDays[state.extraDays.length-1]) : parseD(yesterdayYmd());
     const realEnd = end > last ? last : start > last ? start : end;
     state.extraRange = 'month'; state.extraDStart = ymd(start); state.extraDEnd = ymd(realEnd);
+    LS.set('extraRange', 'month'); LS.set('extraDStart', state.extraDStart); LS.set('extraDEnd', state.extraDEnd);
     const mb = $('#extraRangeSeg button[data-r="month"]'); if(mb) mb.textContent = label;
     $('#extraRangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.r === 'month'));
     $('#extraCustomWrap').classList.remove('hidden');
@@ -4250,6 +4494,7 @@ function applyMonthPick(){
     const maxEnd = monthDataEnd();
     const realEnd = end > maxEnd ? maxEnd : end;
     state.sumStart = ymd(start); state.sumEnd = ymd(realEnd);
+    LS.set('sumStart', state.sumStart); LS.set('sumEnd', state.sumEnd);
     $('#sumDateTxt').textContent = state.sumStart + ' 至 ' + state.sumEnd;
     const b = $('#btnMonth'); if(b) b.textContent = label + ' ▾';
     loadSummary();
@@ -5540,6 +5785,218 @@ async function loadLiveScope(shop, s, e, seq){
       + `（两者相加 = 成交页「直播」载体；下面这张表只含前一项）`;
   }catch(err){ /* 口径提示查不到不影响主表 */ }
 }
+const LIVE_CHART_METRICS = [
+  { key: 'watch', label: '观看次数', unit: '次' },
+  { key: 'people', label: '成交人数', unit: '人' },
+  { key: 'gmv', label: 'GMV', unit: '元' },
+  { key: 'duration', label: '直播时长', unit: '分钟' },
+  { key: 'watchPerHour', label: '单小时观看次数', unit: '次/小时' },
+  { key: 'gmvPerHour', label: '单小时GMV', unit: '元/小时' },
+];
+/** 「3天17小时46分钟58秒」/「17小时23秒」→ 分钟数 */
+function parseLiveDurationMin(s){
+  if(typeof s === 'number' && isFinite(s)) return s;
+  const str = String(s || ''); let m = 0;
+  const d = str.match(/(\d+(?:\.\d+)?)\s*天/); if(d) m += parseFloat(d[1]) * 1440;
+  const h = str.match(/(\d+(?:\.\d+)?)\s*(?:小时|时)/); if(h) m += parseFloat(h[1]) * 60;
+  const mi = str.match(/(\d+(?:\.\d+)?)\s*分/); if(mi) m += parseFloat(mi[1]);
+  const sec = str.match(/(\d+(?:\.\d+)?)\s*秒/); if(sec) m += parseFloat(sec[1]) / 60;
+  return m;
+}
+function fmtDurMin(min){
+  const m = Math.round(Number(min) || 0);
+  if(m >= 1440) return `${Math.floor(m / 1440)}天${Math.floor((m % 1440) / 60)}小时`;
+  if(m >= 60) return `${Math.floor(m / 60)}小时${m % 60}分钟`;
+  return `${m}分钟`;
+}
+function fmtChartVal(v, metric, full){
+  if(v === null || v === undefined || !isFinite(v)) return '—';
+  const n = Number(v);
+  if(metric === 'duration') return full ? fmtDurMin(n) : (n >= 60 ? (n / 60).toFixed(1) + 'h' : Math.round(n) + 'm');
+  if(metric === 'gmv' || metric === 'gmvPerHour'){
+    if(full) return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if(Math.abs(n) >= 1e8) return (n / 1e8).toFixed(1) + '亿';
+    if(Math.abs(n) >= 1e4) return (n / 1e4).toFixed(1) + '万';
+    return Math.round(n).toLocaleString();
+  }
+  if(full) return Math.round(n).toLocaleString() + (/PerHour/.test(metric) ? '' : '');
+  if(Math.abs(n) >= 1e8) return (n / 1e8).toFixed(1) + '亿';
+  if(Math.abs(n) >= 1e4) return (n / 1e4).toFixed(1) + '万';
+  return String(Math.round(n * 100) / 100);
+}
+/** 汇总多店/单店按天「整体」行 → state.liveChartData（日期 × 指标序列） */
+function updateLiveChartData(shList){
+  const byDate = new Map();
+  for(const s of (shList || [])){
+    for(const d of (s.byDay || [])){
+      const rows = d.rows || [];
+      const row = rows.find(r => String(r['渠道名称'] || '').trim() === '整体') || (rows.length === 1 ? rows[0] : null);
+      if(!row) continue;
+      let o = byDate.get(d.date);
+      if(!o){ o = { watch: 0, people: 0, gmv: 0, dur: 0 }; byDate.set(d.date, o); }
+      o.watch += Number(row['直播间观看次数']) || 0;
+      o.people += Number(row['成交人数']) || 0;
+      o.gmv += Number(row['用户支付金额']) || 0;
+      o.dur += parseLiveDurationMin(row['直播时长']);
+    }
+  }
+  const dates = [...byDate.keys()].sort();
+  const series = { watch: [], people: [], gmv: [], duration: [], watchPerHour: [], gmvPerHour: [] };
+  for(const dt of dates){
+    const o = byDate.get(dt), hours = o.dur / 60;
+    series.watch.push(Math.round(o.watch));
+    series.people.push(Math.round(o.people));
+    series.gmv.push(Math.round(o.gmv * 100) / 100);
+    series.duration.push(Math.round(o.dur * 10) / 10);
+    series.watchPerHour.push(hours > 0 ? Math.round(o.watch / hours) : 0);
+    series.gmvPerHour.push(hours > 0 ? Math.round(o.gmv / hours * 100) / 100 : 0);
+  }
+  state.liveChartData = { dates, series };
+  renderLiveChart();
+}
+/** 参考罗盘直播大屏的折线图：网格 + 平滑曲线 + 面积渐变 + 数据点（悬浮看当天数值） */
+function renderLiveChart(){
+  const panel = $('#liveChartPanel'); if(!panel) return;
+  const isLive = state.extraKind === 'live';
+  panel.style.display = isLive ? '' : 'none';
+  if(!isLive) return;
+  const metric = state.liveChartMetric || 'gmv';
+  const tabs = $('#liveChartTabs');
+  if(tabs) tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === metric));
+  const wrap = $('#liveChartWrap'), hint = $('#liveChartHint');
+  if(!wrap) return;
+  const d = state.liveChartData;
+  if(!d || !d.dates.length){
+    wrap.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:13px">该区间没有直播数据（未抓到，或这些店没开播）</div>`;
+    if(hint) hint.textContent = '';
+    return;
+  }
+  const meta = LIVE_CHART_METRICS.find(x => x.key === metric) || LIVE_CHART_METRICS[2];
+  const vals = (d.series[metric] || []).map(v => Number(v) || 0);
+  const dates = d.dates;
+  const W = Math.max(360, Math.floor(wrap.clientWidth || 900)), H = 240;
+  const pad = { l: 62, r: 20, t: 16, b: 30 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const maxV = Math.max(...vals, 0);
+  let yMax, step;
+  if(maxV <= 0){ yMax = 1; step = 0.25; }
+  else {
+    const raw = maxV / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    yMax = Math.ceil(maxV / step) * step;
+  }
+  const xOf = (i) => dates.length === 1 ? pad.l + iw / 2 : pad.l + iw * i / (dates.length - 1);
+  const yOf = (v) => pad.t + ih - (yMax > 0 ? Math.max(0, Math.min(1, v / yMax)) * ih : 0);
+  const pts = vals.map((v, i) => ({ x: xOf(i), y: yOf(v), v, date: dates[i] }));
+  let grid = '', yLabels = '', xLabels = '';
+  const ticks = Math.max(1, Math.round(yMax / step));
+  for(let t = 0; t <= ticks; t++){
+    const v = step * t, y = yOf(v);
+    grid += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="var(--line-2)" stroke-width="1"${t === 0 ? '' : ' stroke-dasharray="3 3"'}/>`;
+    yLabels += `<text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-3)">${escHtml(fmtChartVal(v, metric, false))}</text>`;
+  }
+  const stepX = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor(iw / 54))));
+  for(let i = 0; i < dates.length; i += stepX){
+    xLabels += `<text x="${xOf(i)}" y="${H - 9}" text-anchor="middle" font-size="11" fill="var(--text-3)">${escHtml(dates[i].slice(5))}</text>`;
+  }
+  let lineD = '';
+  if(pts.length > 1){
+    lineD = `M ${pts[0].x} ${pts[0].y}`;
+    for(let i = 1; i < pts.length; i++){
+      const p0 = pts[i - 1], p1 = pts[i], cx = (p0.x + p1.x) / 2;
+      lineD += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+  }
+  const baseY = pad.t + ih;
+  const areaD = pts.length > 1 ? `${lineD} L ${pts[pts.length - 1].x} ${baseY} L ${pts[0].x} ${baseY} Z` : '';
+  const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.4" fill="var(--brand)" stroke="#fff" stroke-width="1.6"/>`).join('');
+  const single = pts.length === 1 ? `<circle cx="${pts[0].x}" cy="${pts[0].y}" r="4.5" fill="var(--brand)" stroke="#fff" stroke-width="1.6"/>` : '';
+  const hoverSvg = `<g id="liveHoverG" style="display:none;pointer-events:none">
+      <line id="liveHoverLine" y1="${pad.t}" y2="${baseY}" stroke="var(--brand)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>
+      <circle id="liveHoverDot" r="5" fill="var(--brand)" stroke="#fff" stroke-width="2"/>
+    </g>`;
+  wrap.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="max-width:100%;display:block;font-family:inherit">
+    <defs><linearGradient id="liveAreaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.18"/><stop offset="100%" stop-color="var(--brand)" stop-opacity="0.01"/>
+    </linearGradient></defs>
+    ${grid}${yLabels}${xLabels}
+    ${areaD ? `<path d="${areaD}" fill="url(#liveAreaGrad)"/>` : ''}
+    ${lineD ? `<path d="${lineD}" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${dots}${single}${hoverSvg}
+  </svg><div class="liveTip" id="liveChartTip"></div>`;
+  const sum = vals.reduce((a, b) => a + b, 0), avg = vals.length ? sum / vals.length : 0, last = vals[vals.length - 1];
+  const hourly = /PerHour/.test(metric);
+  let sumTxt = '';
+  if(metric === 'duration') sumTxt = `合计 ${fmtDurMin(sum)}`;
+  else if(metric === 'gmv') sumTxt = `合计 ¥${sum.toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`;
+  else if(hourly) sumTxt = `日均 ${fmtChartVal(avg, metric, true)} · 最高 ${fmtChartVal(Math.max(...vals), metric, true)}`;
+  else sumTxt = `合计 ${Math.round(sum).toLocaleString()} ${meta.unit || ''}`;
+  if(hint) hint.textContent = `${dates[0]} ~ ${dates[dates.length - 1]} · ${dates.length} 天有直播数据 · ${sumTxt}${hourly ? '' : ` · 日均 ${fmtChartVal(avg, metric, true)}`} · 最新 ${fmtChartVal(last, metric, true)}`;
+  // 悬浮：鼠标移到图上任意位置 → 竖向虚线吸附最近日期 + 高亮圆点 + 浮层列出当天各指标具体数额
+  const svg = wrap.querySelector('svg');
+  const hg = wrap.querySelector('#liveHoverG'), hl = wrap.querySelector('#liveHoverLine'), hd = wrap.querySelector('#liveHoverDot'), tip = wrap.querySelector('#liveChartTip');
+  if(!svg || !hg || !tip) return;
+  const SHORT = { watch:'观看次数', people:'成交人数', gmv:'GMV', duration:'直播时长', watchPerHour:'单小时观看', gmvPerHour:'单小时GMV' };
+  const UNIT = { watch:' 次', people:' 人', gmv:'', duration:'', watchPerHour:'/小时', gmvPerHour:'/小时' };
+  const showAt = (i) => {
+    const p = pts[i];
+    hg.style.display = '';
+    hl.setAttribute('x1', p.x); hl.setAttribute('x2', p.x);
+    hd.setAttribute('cx', p.x); hd.setAttribute('cy', p.y);
+    const rows = LIVE_CHART_METRICS.map(m => {
+      const v = (d.series[m.key] || [])[i];
+      const val = v === undefined || v === null ? '—' : fmtChartVal(v, m.key, true) + (UNIT[m.key] || '');
+      return `<div class="ltRow${m.key === metric ? ' on' : ''}"><span>${SHORT[m.key] || m.label}</span><b>${escHtml(val)}</b></div>`;
+    }).join('');
+    tip.innerHTML = `<div class="ltDate">${escHtml(p.date)}</div>${rows}`;
+    tip.style.display = 'block';
+    const rect = svg.getBoundingClientRect(), wrect = wrap.getBoundingClientRect();
+    const sx = rect.width / W, sy = rect.height / H;
+    const px = rect.left - wrect.left + p.x * sx, py = rect.top - wrect.top + p.y * sy;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = px + 14;
+    if(left + tw > wrect.width - 4) left = px - tw - 14;
+    if(left < 4) left = 4;
+    let top = py - th / 2;
+    top = Math.max(4, Math.min(wrect.height - th - 4, top));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  };
+  const hideTip = () => { hg.style.display = 'none'; tip.style.display = 'none'; };
+  const onMove = (e) => {
+    const pt = (e.touches && e.touches[0]) || e;
+    const rect = svg.getBoundingClientRect();
+    if(!rect.width) return;
+    const x = (pt.clientX - rect.left) * (W / rect.width);
+    const y = (pt.clientY - rect.top) * (H / rect.height);
+    if(x < pad.l - 26 || x > W - pad.r + 26 || y < -20 || y > H + 20){ hideTip(); return; }
+    let i = dates.length === 1 ? 0 : Math.round((x - pad.l) / iw * (dates.length - 1));
+    i = Math.max(0, Math.min(dates.length - 1, i));
+    showAt(i);
+  };
+  svg.addEventListener('mousemove', onMove);
+  svg.addEventListener('mouseleave', hideTip);
+  svg.addEventListener('touchstart', onMove, { passive: true });
+  svg.addEventListener('touchmove', onMove, { passive: true });
+  svg.addEventListener('touchend', hideTip, { passive: true });
+}
+(function bindLiveChart(){
+  state.liveChartMetric = LS.get('liveChartMetric', 'gmv') || 'gmv';
+  const tabs = $('#liveChartTabs');
+  if(tabs) tabs.onclick = (e) => {
+    const b = e.target.closest('button[data-m]'); if(!b || b.dataset.m === state.liveChartMetric) return;
+    state.liveChartMetric = b.dataset.m; LS.set('liveChartMetric', state.liveChartMetric);
+    renderLiveChart();
+  };
+  let rz = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => { if(state.extraKind === 'live' && state.liveChartData) renderLiveChart(); }, 120);
+  });
+})();
+
 async function loadExtraTab(){
   // 请求序号：这个函数会被并发调用（切档位一次、选完日期一次），
   // 数据源还不一样（快照 /api/extra vs 汇总 /api/extra-daily）。
@@ -5571,6 +6028,9 @@ async function loadExtraTab(){
   }
   const bar = $('#extraDailyBar');
   if(bar) bar.style.display = '';
+  // 直播趋势图只在「直播复盘」显示
+  const lcp = $('#liveChartPanel');
+  if(lcp) lcp.style.display = kind === 'live' ? '' : 'none';
   // 「自定义」日期选择器只在选中该档位时露出
   const cwrap = $('#extraCustomWrap');
   if(cwrap) cwrap.classList.toggle('hidden', state.extraRange !== 'custom');
@@ -5579,6 +6039,7 @@ async function loadExtraTab(){
   if(!shop){
     $('#extraTable').querySelector('thead').innerHTML='';
     $('#extraTable').querySelector('tbody').innerHTML='<tr><td class="empty">请先登录店铺</td></tr>';
+    if(kind === 'live') updateLiveChartData([]);
     return;
   }
   let d;
@@ -5608,12 +6069,14 @@ async function loadExtraTab(){
       const picked = pickedShops;
       let dailyUrl = `/api/extra-daily?kind=${kind}&shop=${encodeURIComponent(picked.join('|'))}&start=${bounds.s}&end=${bounds.e}`;
       const cp = extraCarrierParam(); if(cp) dailyUrl += `&carrier=${encodeURIComponent(cp)}`;
-      if(dayView) dailyUrl += '&byday=1';
+      // 直播趋势图需要逐日数据，直播复盘无论哪个视图都要 byday
+      if(dayView || kind === 'live') dailyUrl += '&byday=1';
       const j = await api(dailyUrl);
       if(seq !== _extraTabSeq) return;   // 已有更新的调用，丢弃本次结果
       // 多店：接口返回每家店一份，这里合并成一张表，前面加「店铺」列区分。
       // 单店时行为与以前完全一致（不加列）。
       const shList = (j.shops || []).filter(s => (s.days || 0) > 0 || (s.byDay && s.byDay.length) || (s.rows && s.rows.length));
+      if(kind === 'live') updateLiveChartData(shList);
       const multi = shList.length > 1;
       const sh = shList[0] || (j.shops || [])[0] || null;
       const totalDays = Math.round((parseD(bounds.e) - parseD(bounds.s)) / 86400000) + 1;
@@ -5715,6 +6178,7 @@ async function loadExtraTab(){
   state.extraData = d;
   renderExtraCols();
   renderExtraTable();
+  if(kind === 'live') updateLiveChartData([]);
   loadExtraDailyInfo();
 }
 
@@ -6587,6 +7051,7 @@ async function loadData(){
     $('#cmpTable').querySelector('tbody').innerHTML = '<tr><td class="empty" colspan="5">未抓到数据</td></tr>';
     renderDaily(d);
     if($('#carrierBody')) $('#carrierBody').innerHTML = '<div style="padding:18px;color:var(--text-3);font-size:13px">未抓到数据</div>';
+    loadCompositions();
     $('#statusBar').innerHTML = `<span class="pill warn"><span class="d"></span>未抓到数据</span>
       <span><b>${esc(d.shopName)}</b> · ${rg}（0 天）</span>`;
     return;
@@ -6605,6 +7070,7 @@ async function loadData(){
   renderCards(d); renderCompare(d);
   renderDaily(d);
   loadCarrierDaily();
+  loadCompositions();
   const scopeNote = d.multiShop ? ' · 多店合计（比率按分子分母重算）' : '';
   // 勾了但没有历史数据的店必须点名：否则「2 店合计」里其实只有 1 家有数，看不出来
   const missNote = (d.missingShops && d.missingShops.length)
@@ -6752,6 +7218,7 @@ const METRIC_GROUPS = [
   // 否则「自营·用户支付金额」会被下面的「成交指标」正则抢走，和全店指标混在一起。
   { name: '自营 / 达播口径', re: /^(自营|达播)·/ },
   { name: '基础信息', re: /统计周期|商品名称|商品编码|商品编号|载体|品类|自卖|渠道名称|账号名称|抖音号/ },
+  { name: '用户与复购', re: /复购|首购/ },
   { name: '成交指标', re: /成交金额|成交件数|件单价|客单价|成交客单价|成交订单|成交人数|净成交|用户支付金额/ },
   // 结算放退款之前：否则「结算金额（退款时间）」会被退款组抢走，摆到退款里找不到
   { name: '结算指标', re: /结算/ },
@@ -6853,6 +7320,27 @@ function metricsCtx(){
       },
     };
   }
+  if(state.metricCtx === 'comp'){
+    // 罗盘构成：每个构成各配各的列（LS: compCols_<kind>），互不影响
+    const k = state.compCfgKind || 'terminal';
+    const d = _compData[k] || {};
+    const cols = d.columns || [];
+    const all = cols.filter(c => c.key !== 'name').map(c => c.key);
+    return {
+      title: COMP_KIND_LABEL[k] || '',
+      keys: all,
+      cols: compVisibleCols(d).filter(c => c.key !== 'name').map(c => c.key),
+      label: (key) => { const c = cols.find(x => x.key === key); return c ? c.label : key; },
+      set(a){
+        const arr = (a || []).filter(x => all.includes(x));
+        _compCols[k] = arr.length ? arr : null;
+        if (arr.length) LS.set('compCols_' + k, arr);
+        else LS.remove ? LS.remove('compCols_' + k) : LS.set('compCols_' + k, []);
+        renderComposition(k);
+        toast(`已保存${COMP_KIND_LABEL[k] || ''}指标：${compVisibleCols(d).length} 列`);
+      },
+    };
+  }
   return {
     keys: state.metricKeys || [],
     cols: state.dailyCols || [],
@@ -6898,6 +7386,7 @@ function renderMetricsModal(){
   const keys = metricAllKeys();
   const draft = state.metricDraft || [];
   const ctx = metricsCtx();
+  const titleTag = ctx.title ? ` · ${ctx.title}` : '';
   // 汇总表用的是「key=罗盘原字段名或历史简写」，显示名走 ctx.label，避免出现「自营」这种别名
   const labelOf = (k)=> (ctx.label ? ctx.label(k) : k);
   // 分组，保持组内按原顺序
@@ -6925,16 +7414,17 @@ function renderMetricsModal(){
       if(i.checked){ if(!arr.includes(k)) arr.push(k) }
       else arr = arr.filter(x=>x!==k);
       state.metricDraft = arr;
-      $('#mtrCount').textContent = `已选 ${arr.length} / ${keys.length}`;
+      $('#mtrCount').textContent = `${ctx.title ? ctx.title + ' · ' : ''}已选 ${arr.length} / ${keys.length}`;
     };
   });
-  $('#mtrCount').textContent = `已选 ${draft.length} / ${keys.length}`;
+  $('#mtrCount').textContent = `${titleTag ? titleTag.slice(3) + ' · ' : ''}已选 ${draft.length} / ${keys.length}`;
 }
 
 function openMetricsModal(ctxKind){
   state.metricCtx = ctxKind || 'daily';
   const ctx = metricsCtx();
-  if(!ctx.keys.length) return toast(state.metricCtx === 'extra' ? '该店铺还没抓取数据' : '请先加载数据');
+  const emptyTip = state.metricCtx === 'extra' ? '该店铺还没抓取数据' : (state.metricCtx === 'comp' ? '该构成暂无指标可配' : '请先加载数据');
+  if(!ctx.keys.length) return toast(emptyTip);
   state.metricDraft = (ctx.cols || []).slice();
   renderMetricsModal();
   $('#maskMetrics').classList.add('show');
@@ -7032,7 +7522,7 @@ async function loadCarrierDaily(){
           <td class="num">${fmtV(selfM[x.c])}</td>
           <td class="num">${fmtV(talM[x.c])}</td>
         </tr>`).join('');
-      $('#carrierHint').innerHTML = `${d.shopName} · ${dt} · ${metric}${carrierMetricNote(metric)}${carrierDiffNote(d)}`;
+      $('#carrierHint').innerHTML = `${d.shopName} · ${dt} · ${metric}${carrierMetricNote(metric)}${carrierDiffNote(d)}${carrierScaleNote(d)}`;
       $('#carrierPanel').querySelector('h3').textContent = '载体构成（单日）';
       const tipR = $('#carrierPanel').querySelector('.carrierTip');
       if(tipR) tipR.remove();
@@ -7061,7 +7551,7 @@ async function loadCarrierDaily(){
     const talPct = totAll ? (totT/totAll*100).toFixed(1) : '0';
     const diffNote = carrierDiffNote(d);
     const unit = metric === '成交金额' ? '单位：元' : metric;
-    $('#carrierHint').innerHTML = `${d.shopName} · ${dt} · ${unit}${carrierMetricNote(metric)}${diffNote}`;
+    $('#carrierHint').innerHTML = `${d.shopName} · ${dt} · ${unit}${carrierMetricNote(metric)}${diffNote}${carrierScaleNote(d)}`;
     $('#carrierPanel').querySelector('h3').textContent = '载体构成（单日）';
     $('#carrierPanel').querySelector('.panel-h').insertAdjacentHTML('afterbegin', '');
     // 在标题后补一行占比说明
@@ -7123,7 +7613,7 @@ async function loadCarrierDaily(){
     });
   }
   $('#carrierTable').querySelector('tbody').innerHTML = rows;
-  $('#carrierHint').innerHTML = `${d.shopName} · ${dates.length} 天 · ${metric === '成交金额' ? '单位：元' : metric}${carrierMetricNote(metric)}${carrierDiffNote(d)}`;
+  $('#carrierHint').innerHTML = `${d.shopName} · ${dates.length} 天 · ${metric === '成交金额' ? '单位：元' : metric}${carrierMetricNote(metric)}${carrierDiffNote(d)}${carrierScaleNote(d)}`;
 }
 
 /** 载体指标下拉：用后端返回的清单回填，避免前后端各维护一份 */
@@ -7142,6 +7632,25 @@ function fillCarrierMetrics(list){
  * 载体表的指标说明：选「用户支付金额」时，合计天然小于上方卡片的「成交金额」
  * （差 = 平台补贴 + 优惠券 + 达人补贴）。以前什么都不提示，用户会以为算错。
  */
+/**
+ * 罗盘「商品卡载体口径升级」提示（2027-01-01 起原「其他」并入「商品卡」，历史不回溯）：
+ *   旧口径区间（2026 年及以前）沿用旧口径：其他单列；
+ *   新口径区间（2027-01-01 起）：其他并入商品卡，不显示其他行；
+ *   跨切换日：明确提醒不可直接环比。
+ */
+function carrierScaleNote(d){
+  const sc = d && d.scale;
+  if (sc === 'new') {
+    return ` <span class="hint" title="罗盘自 2027-01-01 起启用新口径：原「其他」载体（抖音商城 App / 红果 / 豆包等终端）的成交并入「商品卡」；直播 / 短视频 / 图文不变；历史数据不回溯。">· 新口径（2027-01-01 起，原「其他」已并入商品卡）</span>`;
+  }
+  if (sc === 'mixed') {
+    return ` <span class="warnTxt" title="本区间跨 2027-01-01 罗盘载体口径切换：此前为旧口径（「其他」单独列示），此后原「其他」并入「商品卡」。2026 年及以前数据沿用旧口径展示；切换前后「商品卡 / 其他」口径不同，不可直接环比，建议分段对比。">· ⚠ 跨 2027-01-01 口径切换（此前旧口径·此后其他并入商品卡，不可直接环比）</span>`;
+  }
+  if (sc === 'old') {
+    return ` <span class="hint" title="罗盘自 2027-01-01 起将原「其他」载体并入「商品卡」，历史不回溯；2026 年及以前数据沿用旧口径展示（「其他」单独列示）。">· 旧口径（2026-12-31 前，其他单列）</span>`;
+  }
+  return '';
+}
 function carrierMetricNote(metric){
   if(!metric || metric === '成交金额') return '';
   return ` <span class="hint" title="载体表正按「${metric}」统计，所以合计与上方卡片的「成交金额」不同。成交金额 = 用户支付金额 + 平台补贴 + 智能优惠券 + 达人补贴；想看成交金额，请把右上角指标切到「成交金额」。">· 当前按「${metric}」统计，与成交金额的差额是平台补贴/优惠券</span>`;
@@ -7201,6 +7710,349 @@ $('#btnCarrierExport').onclick = () => {
   });
   window.location = '/api/carrier-daily-export?' + q;
 };
+
+// ================= 罗盘其他构成（终端 / 品类 / 商品 / 价格带 / 人群） =================
+// 数据来自成交分析导出的对应 sheet（cache.terminal/category/product/priceBand/crowd）。
+// 五类构成各自独立成块：各自的筛选、各自的指标配置（LS: compCols_<kind>）、各自的表与导出。
+const COMP_KINDS = ['terminal', 'category', 'product', 'priceBand', 'crowd'];
+const COMP_KIND_LABEL = { terminal:'终端构成', category:'品类构成', product:'商品构成', priceBand:'价格带构成', crowd:'人群构成' };
+const _comp = {
+  // 筛选偏好（售卖类型 / 类目层级 / 载体）关掉重开也记住
+  sale: ['全部', '自营', '合作'].includes(LS.get('compSale', '全部')) ? LS.get('compSale', '全部') : '全部',
+  level: [1, 2, 3, 4].includes(Number(LS.get('compLevel', 1))) ? Number(LS.get('compLevel', 1)) : 1,
+  carrierSel: (() => {
+    const sv = LS.get('compCarrierSel', null) || {};
+    const valid = ['全部', '直播', '短视频', '图文', '商品卡', '其他'];
+    return {
+      product: valid.includes(sv.product) ? sv.product : '全部',
+      crowd: valid.includes(sv.crowd) ? sv.crowd : '全部',
+    };
+  })(),
+  search: '',
+};
+const _compData = {};   // kind -> 最近一次接口返回（含全部可选指标）
+const _compSeq = {};    // kind -> 请求序号，丢弃过期响应
+const _compCols = {};   // kind -> 指标配置选的列 key 数组
+
+function compCtx(kind){
+  let c = _compCols[kind];
+  if (!Array.isArray(c)) {
+    const saved = LS.get('compCols_' + kind, null);
+    c = (Array.isArray(saved) && saved.length) ? saved : null;
+    _compCols[kind] = c;
+  }
+  return c;
+}
+function compDefaultCols(d){
+  const cols = d.columns || [];
+  const def = cols.filter(c => c.key === 'name' || c.def).map(c => c.key);
+  return def.length > 1 ? def : cols.map(c => c.key);
+}
+/** 该构成实际要显示的列（按 columns 定义顺序，name 永远第一列） */
+function compVisibleCols(d){
+  const cols = d.columns || [];
+  let keys = compCtx(d.kind);
+  if (Array.isArray(keys)) keys = keys.filter(k => cols.some(c => c.key === k));
+  if (!Array.isArray(keys) || !keys.length) keys = compDefaultCols(d);
+  if (!keys.includes('name') && cols.some(c => c.key === 'name')) keys = ['name'].concat(keys);
+  return cols.filter(c => keys.includes(c.key));
+}
+function compQuery(kind){
+  const q = new URLSearchParams({ start: state.start, end: state.end, shops: singleSelectedShops().join('|'), kind });
+  if (kind === 'terminal') q.set('sale', _comp.sale);
+  if (kind === 'category') q.set('level', String(_comp.level));
+  if (kind === 'product' || kind === 'crowd') q.set('carrier', _comp.carrierSel[kind] || '全部');
+  return q;
+}
+async function loadComposition(kind){
+  if (state.view !== 'single') return;
+  if (!COMP_KINDS.includes(kind)) kind = 'terminal';
+  if (!state.start || !state.end) return;
+  const seq = (_compSeq[kind] || 0) + 1; _compSeq[kind] = seq;
+  const shops = singleSelectedShops();
+  const shopSig = shops.join('|');
+  const table = $('#compTable-' + kind);
+  if (table) {
+    table.querySelector('thead').innerHTML = '';
+    table.querySelector('tbody').innerHTML = '<tr><td class="empty" style="padding:14px;color:var(--text-3)">加载中…</td></tr>';
+  }
+  try{
+    const d = await api('/api/composition?' + compQuery(kind));
+    if (seq !== _compSeq[kind]) return;
+    if (state.view !== 'single' || singleSelectedShops().join('|') !== shopSig) return;
+    if (!d.kind) d.kind = kind;
+    _compData[kind] = d;
+    renderComposition(kind);
+  }catch(e){
+    if (seq !== _compSeq[kind]) return;
+    if (table) {
+      table.querySelector('thead').innerHTML = '';
+      table.querySelector('tbody').innerHTML = `<tr><td class="empty" style="padding:16px;color:var(--text-3)">读取${COMP_KIND_LABEL[kind]}失败：${escHtml(e.message || e)}</td></tr>`;
+    }
+    const h = $('#compHint-' + kind); if (h) h.textContent = '';
+  }
+}
+function loadCompositions(){ COMP_KINDS.forEach(k => loadComposition(k)); }
+
+const _compSort = (() => {
+  const sv = LS.get('compSort', null);
+  const out = {};
+  if (sv && typeof sv === 'object') {
+    for (const k of ['terminal', 'category', 'product', 'priceBand', 'crowd']) {
+      const v = sv[k];
+      if (v && typeof v.key === 'string' && (v.dir === 'asc' || v.dir === 'desc')) out[k] = { key: v.key, dir: v.dir };
+    }
+  }
+  return out;
+})();   // kind -> {key, dir}（点表头排序，默认按数据原顺序；刷新/重开保持）
+const COMP_TERM_STYLE = {
+  '抖音': ['#111827', '抖'], '抖音极速版': ['#1f2937', '极'], '抖音商城APP': ['#d92d20', '商'],
+  '红果短剧': ['#f97316', '红'], '豆包': ['#4f46e5', '豆'], '其他': ['#94a3b8', '他'],
+  '首购': ['#2563eb', '首'], '复购': ['#7c3aed', '复'],
+};
+function compIcon(kind, name){
+  if (kind === 'terminal') {
+    const [bg, ch] = COMP_TERM_STYLE[name] || ['#64748b', String(name || '?').slice(0, 1)];
+    return `<span class="compIco" style="background:${bg}">${escHtml(ch)}</span>`;
+  }
+  if (kind === 'category') return `<span class="compIco" style="background:rgba(37,99,235,.12);color:var(--brand)">类</span>`;
+  if (kind === 'priceBand') return `<span class="compIco" style="background:rgba(234,88,12,.12);color:#ea580c">¥</span>`;
+  if (kind === 'crowd') {
+    const [bg, ch] = COMP_TERM_STYLE[name] || ['#64748b', String(name || '人').slice(0, 1)];
+    return `<span class="compIco" style="background:${bg}">${escHtml(ch)}</span>`;
+  }
+  return '';
+}
+function compSparkSvg(arr){
+  if (!Array.isArray(arr) || arr.length < 2) return '';
+  const idx = [];
+  for (let i = 0; i < arr.length; i++) { const v = arr[i]; if (v !== null && v !== undefined && isFinite(Number(v))) idx.push(i); }
+  if (idx.length < 2) return '';
+  const W = 92, H = 22, P = 2.5, n = arr.length;
+  let mn = Infinity, mx = -Infinity;
+  for (const i of idx) { const v = Number(arr[i]); if (v < mn) mn = v; if (v > mx) mx = v; }
+  if (mx === 0 && mn === 0) return '';   // 整段都是 0（该维度没数据）不画平线，免得误读成有走势
+  const flat = mx === mn;
+  const pts = idx.map(i => ({
+    x: P + (W - 2 * P) * (n <= 1 ? 0.5 : i / (n - 1)),
+    y: flat ? H / 2 : H - P - (Number(arr[i]) - mn) / (mx - mn) * (H - 2 * P),
+  }));
+  let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], cx = ((p0.x + p1.x) / 2).toFixed(1);
+    d += ` C${cx} ${p0.y.toFixed(1)},${cx} ${p1.y.toFixed(1)},${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+  }
+  const ex = pts[pts.length - 1];
+  const areaD = `${d} L${ex.x.toFixed(1)} ${H - P} L${pts[0].x.toFixed(1)} ${H - P} Z`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${areaD}" fill="var(--brand)" opacity=".08"/><path d="${d}" fill="none" stroke="var(--brand)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function compFmtVal(c, v){
+  if (v === null || v === undefined || v === '') return '—';
+  if (c.type === 'pct') {
+    const n = Number(v);
+    if (!isFinite(n)) return '—';
+    if (n > 0 && n < 0.00005) return '<0.01%';
+    return (n * 100).toFixed(2) + '%';
+  }
+  if (c.type === 'int') return fmtInt(v);
+  return '¥' + fmtMoney(v);
+}
+function compDeltaHtml(c, cur, prevV){
+  if (cur === null || cur === undefined || cur === '' || typeof cur !== 'number') return '';
+  if (prevV === null || prevV === undefined || prevV === '' || typeof prevV !== 'number' || !isFinite(prevV)) return '';
+  const fmtPctDelta = (d) => {
+    if (Math.abs(d) < 0.005) return '<span class="cs flat">持平</span>';
+    const cls = d > 0 ? 'up' : 'down';
+    if (Math.abs(d) >= 1000) return `<span class="cs ${cls}">${d > 0 ? '+' : '-'}&gt;999%</span>`;
+    if (Math.abs(d) >= 100) return `<span class="cs ${cls}">${d > 0 ? '+' : ''}${d.toFixed(1)}%</span>`;
+    return `<span class="cs ${cls}">${d > 0 ? '+' : ''}${d.toFixed(2)}%</span>`;
+  };
+  if (c.type === 'pct') return fmtPctDelta((cur - prevV) * 100);
+  if (!prevV) return '';
+  const pct = (cur - prevV) / Math.abs(prevV) * 100;
+  if (!isFinite(pct)) return '';
+  return fmtPctDelta(pct);
+}
+function compSortRows(kind, rows, sortObj){
+  const s = sortObj || _compSort[kind]; if (!s) return rows;
+  const dir = s.dir === 'asc' ? 1 : -1;
+  const isOther = (r) => kind === 'product' && (!r.productId || r.name === '其他');
+  return rows.slice().sort((a, b) => {
+    const ao = isOther(a), bo = isOther(b);
+    if (ao !== bo) return ao ? 1 : -1;   // 「其他」汇总行始终排最后
+    const va = a[s.key], vb = b[s.key];
+    const na = (va === null || va === undefined || va === '') ? null : Number(va);
+    const nb = (vb === null || vb === undefined || vb === '') ? null : Number(vb);
+    const fa = na !== null && isFinite(na), fb = nb !== null && isFinite(nb);
+    if (fa && fb) return (na - nb) * dir;
+    if (fa !== fb) return fa ? -1 : 1;
+    return String(va === null || va === undefined ? '' : va).localeCompare(String(vb === null || vb === undefined ? '' : vb), 'zh') * dir;
+  });
+}
+
+function renderComposition(kind){
+  const d = _compData[kind]; if (!d) return;
+  const cols = compVisibleCols(d);
+  const rows = d.rows || [];
+  const table = $('#compTable-' + kind); if (!table) return;
+  const thead = table.querySelector('thead'), tbody = table.querySelector('tbody');
+  const hint = $('#compHint-' + kind);
+  const missN = (d.dailyDays && d.days < d.dailyDays) ? (d.dailyDays - d.days) : 0;
+  let noteTxt = d.note || '';
+  if (missN) noteTxt += `；区间内有 ${missN} 天没有该类构成明细（多为 2025-09 前的旧导出不含该 sheet，或罗盘当日未给明细）`;
+  if (kind === 'product' && d.truncated) noteTxt += `；共 ${d.totalCount} 条，显示前 ${rows.length} 条（搜索框只在已载入条目中筛）`;
+  const metaHtml = `<span class="compMeta">${escHtml(d.shopName || '')} · ${escHtml(d.start)} ~ ${escHtml(d.end)} · ${d.days || 0} 天`
+    + (missN ? `<span class="cWarn" title="区间内有成交的日期里有一部分没有该类构成明细">${missN} 天无明细</span>` : '')
+    + `<span class="cInfo" title="${escHtml(noteTxt)}">i</span></span>`;
+
+  let showRows = rows;
+  if (kind === 'terminal') showRows = rows.filter(r => r.name !== '整体');
+  if (kind === 'product' && _comp.search.trim()) {
+    const kw = _comp.search.trim().toLowerCase();
+    showRows = showRows.filter(r => String(r.name || '').toLowerCase().includes(kw) || String(r.productId || '').toLowerCase().includes(kw));
+  }
+  if (!rows.length) {
+    thead.innerHTML = '';
+    tbody.innerHTML = `<tr><td class="empty" colspan="${Math.max(1, cols.length)}">${escHtml(d.note || '该区间没有该类构成数据')}</td></tr>`;
+    if (hint) hint.innerHTML = metaHtml;
+    return;
+  }
+
+  // 上期数据（环比）：行按名称/商品编号匹配，合计单列
+  const prevMap = new Map(), prevById = new Map();
+  if (d.prev) for (const r of (d.prev.rows || [])) { prevMap.set(r.name, r); if (r.productId) prevById.set(r.productId, r); }
+  const prevFor = (r, isTotal) => {
+    if (isTotal) return d.prev ? d.prev.total : null;
+    if (!d.prev) return null;
+    if (kind === 'product') {
+      if (r.productId && prevById.has(r.productId)) return prevById.get(r.productId);
+      return prevMap.get(r.name) || null;
+    }
+    return prevMap.get(r.name) || null;
+  };
+  const PRIMARY_KEY = kind === 'terminal' ? '成交金额' : '用户支付金额';
+
+  const nameHtml = (r, isTotal) => {
+    const nm = r.name || (isTotal ? '合计' : '');
+    if (isTotal || nm === '整体') return `<div class="compNameCell"><div><div class="cpname" style="font-weight:700">${escHtml(nm)}</div></div></div>`;
+    if (kind === 'product') {
+      const sub = r.productId ? `编号 ${escHtml(r.productId)}` : '未逐一列出的商品合计';
+      return `<div class="compNameCell"><div><div class="cpname" title="${escHtml(nm)}">${escHtml(nm)}</div><div class="csub">${sub}</div></div></div>`;
+    }
+    if (kind === 'category') {
+      return `<div class="compNameCell">${compIcon(kind, nm)}<div><div class="cpname wrap" title="${escHtml(nm)}">${escHtml(nm)}</div></div></div>`;
+    }
+    return `<div class="compNameCell">${compIcon(kind, nm)}<div><div class="cpname" title="${escHtml(nm)}">${escHtml(nm)}</div></div></div>`;
+  };
+  const cellHtml = (c, r, prevRow, isTotal) => {
+    if (c.key === 'name') return `<td>${nameHtml(r, isTotal)}</td>`;
+    if (c.key === 'productId') {
+      const id = isTotal ? '' : r.productId;
+      return `<td class="cidCell">${id ? escHtml(id) : '—'}</td>`;
+    }
+    const v = r[c.key];
+    let sub = '';
+    if (c.key === PRIMARY_KEY) {
+      const sp = compSparkSvg(r.trend);
+      sub = sp || compDeltaHtml(c, v, prevRow ? prevRow[c.key] : null);
+    } else {
+      sub = compDeltaHtml(c, v, prevRow ? prevRow[c.key] : null);
+    }
+    const tip = c.type === 'pct' && v !== null && v !== undefined && v !== '' ? ` title="${fmtPctFull(v)}"` : '';
+    return `<td class="num"${tip}><div class="cv">${compFmtVal(c, v)}</div>${sub}</td>`;
+  };
+
+  // 表头：罗盘式带排序小箭头（排序偏好本地保存；列被指标配置隐藏时本次忽略）
+  let sort = _compSort[kind];
+  if (sort && !cols.some(c => c.key === sort.key)) sort = null;
+  thead.innerHTML = '<tr>' + cols.map(c => {
+    if (c.key === 'name') return `<th>${escHtml(c.label)}</th>`;
+    const on = sort && sort.key === c.key;
+    return `<th class="sortTh${on ? ' onSort' : ''}" data-sort="${escHtml(c.key)}" title="点击按「${escHtml(c.label)}」排序">${escHtml(c.label)}<span class="sortIco">${on ? (sort.dir === 'asc' ? '↑' : '↓') : '⇅'}</span></th>`;
+  }).join('') + '</tr>';
+  thead.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
+    const key = th.dataset.sort, cur = sort;
+    _compSort[kind] = (cur && cur.key === key) ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' };
+    LS.set('compSort', _compSort);
+    renderComposition(kind);
+  });
+
+  // 行：终端「整体」固定首行；其余可排序；「其他」商品始终末尾；合计行固定在末行（终端整体行即合计，不重复）
+  const sortedBody = compSortRows(kind, showRows, sort);
+  const rowHtml = (r, isTotal, cls) => `<tr${cls ? ` class="${cls}"` : ''}>` + cols.map(c => cellHtml(c, r, prevFor(r, isTotal), isTotal)).join('') + '</tr>';
+  let html = '';
+  if (kind === 'terminal') {
+    const ov = rows.find(r => r.name === '整体');
+    if (ov) html += rowHtml(ov, false, 'compStrong');
+  }
+  if (!sortedBody.length && !(kind === 'terminal' && rows.some(r => r.name === '整体'))) {
+    html = `<tr><td class="empty" colspan="${Math.max(1, cols.length)}">${escHtml(rows.length ? '没有匹配的商品' : (d.note || '该区间没有该类构成数据'))}</td></tr>`;
+  } else {
+    html += sortedBody.map(r => rowHtml(r, false, '')).join('');
+    if (d.total && !(kind === 'terminal' && d.total.name === '整体')) html += rowHtml(d.total, true, 'compTotalRow');
+  }
+  tbody.innerHTML = html;
+  if (hint) hint.innerHTML = metaHtml;
+}
+
+(function bindComposition(){
+  COMP_KINDS.forEach(kind => {
+    const panel = $('#compPanel-' + kind); if (!panel) return;
+    const saleSeg = $('#compSaleSeg-' + kind);
+    if (saleSeg) saleSeg.onclick = (e) => {
+      const b = e.target.closest('button[data-s]'); if (!b || b.dataset.s === _comp.sale) return;
+      _comp.sale = b.dataset.s;
+      LS.set('compSale', _comp.sale);
+      saleSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.s === _comp.sale));
+      loadComposition('terminal');
+    };
+    const lvSeg = $('#compLevelSeg-' + kind);
+    if (lvSeg) lvSeg.onclick = (e) => {
+      const b = e.target.closest('button[data-l]'); if (!b || Number(b.dataset.l) === Number(_comp.level)) return;
+      _comp.level = Number(b.dataset.l);
+      LS.set('compLevel', _comp.level);
+      lvSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', Number(x.dataset.l) === Number(_comp.level)));
+      loadComposition('category');
+    };
+    const carSeg = $('#compCarrierSeg-' + kind);
+    if (carSeg) carSeg.onclick = (e) => {
+      const b = e.target.closest('button[data-c]'); if (!b || b.dataset.c === (_comp.carrierSel[kind] || '全部')) return;
+      _comp.carrierSel[kind] = b.dataset.c;
+      LS.set('compCarrierSel', _comp.carrierSel);
+      carSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === _comp.carrierSel[kind]));
+      if (kind === 'product') { const inp = $('#compSearch-product'); if (inp) inp.value = ''; _comp.search = ''; }
+      loadComposition(kind);
+    };
+  });
+  const inp = $('#compSearch-product'); let t = null;
+  if (inp) inp.oninput = (e) => {
+    _comp.search = e.target.value || '';
+    clearTimeout(t); t = setTimeout(() => { if (_compData.product) renderComposition('product'); }, 180);
+  };
+  // 打开页面先把上次选中的筛选按钮点亮（否则数据按上次筛，按钮却高亮在「全部/一级」）
+  const saleSeg0 = $('#compSaleSeg-terminal');
+  if (saleSeg0) saleSeg0.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.s === _comp.sale));
+  const lvSeg0 = $('#compLevelSeg-category');
+  if (lvSeg0) lvSeg0.querySelectorAll('button').forEach(x => x.classList.toggle('on', Number(x.dataset.l) === Number(_comp.level)));
+  for (const k0 of ['product', 'crowd']) {
+    const cs0 = $('#compCarrierSeg-' + k0);
+    if (cs0) cs0.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === (_comp.carrierSel[k0] || '全部')));
+  }
+  document.querySelectorAll('.compCfgBtn').forEach(btn => btn.onclick = () => {
+    const kind = btn.dataset.comp;
+    const d = _compData[kind];
+    if (!d || !(d.columns || []).length) return toast('该构成还没加载到数据');
+    state.compCfgKind = kind;
+    openMetricsModal('comp');
+  });
+  document.querySelectorAll('.compExpBtn').forEach(btn => btn.onclick = () => {
+    const kind = btn.dataset.comp;
+    if (!state.start || !state.end) return toast('请先选择日期区间');
+    const d = _compData[kind];
+    const cols = d ? compVisibleCols(d).map(c => c.key).join('|') : '';
+    window.location = '/api/composition-export?' + compQuery(kind) + (cols ? '&cols=' + encodeURIComponent(cols) : '');
+  });
+})();
 
 // ================= 任务 =================
 // ============ 手动抓取进度弹窗（2026-11-13）============
@@ -9590,6 +10442,7 @@ $('#mainTabs').onclick = (e)=>{
   $('#mainTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
   const prevKind = state.extraKind;
   state.view = b.dataset.v;
+  LS.set('view', state.view);   // 下次打开软件停在上次看的页签
   if(state.view==='product' || state.view==='live') state.extraKind = state.view;
   // 商品↔直播 切换时清掉搜索词和排序：商品名对直播没有意义，留着会把表筛成空的
   if(state.extraKind !== prevKind){
@@ -9606,6 +10459,8 @@ $('#mainTabs').onclick = (e)=>{
   $('#viewArchive').classList.toggle('hidden', state.view!=='archive');
   $('#viewFeigua').classList.toggle('hidden', state.view!=='feigua');
   $('#viewNet').classList.toggle('hidden', state.view!=='net');
+  // 「卡片顺序」按钮只在单店明细页显示（其它页没有这些卡片）
+  const _bbo = $('#btnBlockOrder'); if(_bbo) _bbo.style.display = state.view === 'single' ? '' : 'none';
   // 多店汇总（看全部店铺）/ 竞品（独立站点）/ 留存 / 飞瓜 不需要「单选店铺」下拉
   // 单店明细已改用 chips 多选，顶部单选下拉在单店页隐藏（商品/直播/退款仍需它选店）
   // 顶部单选下拉彻底退役（三个页面都改用多选 chips）；保留元素只为兼容旧代码引用
@@ -9703,6 +10558,7 @@ $('#sumQuick').onclick = (e)=>{
   if(b.dataset.q==='yesterday'){ s=en=end }
   else { const d=parseD(end); d.setDate(d.getDate()-(Number(b.dataset.q)-1)); s=ymd(d); en=end }
   state.sumStart=s; state.sumEnd=en;
+  LS.set('sumStart', s); LS.set('sumEnd', en);
   $('#sumDateTxt').textContent = s+' 至 '+en;
   loadSummary();
 };
@@ -9921,6 +10777,7 @@ $('#carrierSeg').onclick = (e)=>{
   const b = e.target.closest('button'); if(!b) return;
   $('#carrierSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
   state.extraCarrier = b.dataset.c;
+  LS.set('extraCarrier', state.extraCarrier);
   loadExtraTab();
 };
 $('#btnSumExport').onclick = exportSummary;
@@ -10121,6 +10978,7 @@ $('#extraRangeSeg').onclick = (e)=>{
   e.stopPropagation();
   $('#extraRangeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
   state.extraRange = b.dataset.r;
+  LS.set('extraRange', state.extraRange);
   // 切走「月」就把按钮上的「2026年10月」复位，别在「近7天」档还挂着旧年月
   const monthBtn = $('#extraRangeSeg button[data-r="month"]');
   if(monthBtn && b !== monthBtn) monthBtn.textContent = '月';
@@ -10340,8 +11198,13 @@ $('#mtrAll').onclick = ()=>{ state.metricDraft = metricAllKeys().slice(); render
 $('#mtrNone').onclick = ()=>{ state.metricDraft = []; renderMetricsModal(); };
 $('#mtrDefault').onclick = ()=>{
   const keys = metricAllKeys();
-  // 汇总表恢复成默认 3 列（自营/达播/退款），其他表格恢复成 DEFAULT_DAILY
-  const def = state.metricCtx === 'sumcols' ? DEFAULT_COLS : DEFAULT_DAILY;
+  // 汇总表恢复成默认 3 列（自营/达播/退款），罗盘构成恢复该构成默认列，其他表格恢复成 DEFAULT_DAILY
+  let def = DEFAULT_DAILY;
+  if (state.metricCtx === 'sumcols') def = DEFAULT_COLS;
+  else if (state.metricCtx === 'comp') {
+    const d = _compData[state.compCfgKind || 'terminal'] || {};
+    def = compDefaultCols(d).filter(k => k !== 'name');
+  }
   state.metricDraft = def.filter(k=>keys.includes(k));
   renderMetricsModal();
 };
@@ -10360,6 +11223,7 @@ $('#scopeSeg').onclick = (e)=>{
   const b = e.target.closest('button'); if(!b) return;
   $('#scopeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
   state.scope = b.dataset.scope;
+  LS.set('singleScope', state.scope);
   loadData().catch(err=>toast(err.message));
 };
 $('#btnRefresh').onclick = ()=>loadData().catch(e=>toast(e.message));
@@ -10389,16 +11253,18 @@ $('#btnExportXlsx').onclick = ()=>{
 };
 
 /* ================= 单店明细 · 内容区块自定义上下顺序 =================
-   可排序的四个区块：指标卡片 / 三口径对比 / 每日明细 / 载体成交。
+   可排序卡片：指标卡片 / 载体成交 / 三口径对比 / 每日明细 / 5 个罗盘构成卡片。
    顶部「店铺」与「时间口径」工具栏是操作区，固定不动。
-   拖标题栏即可换位置，顺序存 localStorage（wb_singleBlocks），刷新后保持。
+   每个卡片标题左侧有 ↑ ↓ 顺序按钮（不好拖的时候点按钮），⋮⋮ 拖拽也保留；
+   默认顺序：指标卡片 → 载体成交 → 三口径对比 → 每日明细 → 终端/品类/商品/价格带/人群构成；
+   顺序存 localStorage（wb_singleBlocks），刷新后保持。
    卡片区由「标题条 + 卡片网格」两个元素组成，按组一起移动。 */
-const SINGLE_BLOCK_BASE = ['cards', 'cmp', 'daily', 'carrier'];
+const SINGLE_BLOCK_BASE = ['cards', 'carrier', 'cmp', 'daily',
+  'comp-terminal', 'comp-category', 'comp-product', 'comp-priceBand', 'comp-crowd'];
 function singleBlockGroups(){
   const view = $('#viewSingle');
   if(!view) return [];
-  // 必须按 DOM 实际顺序返回：保存顺序、拖动后的顺序都靠它读出来。
-  // 以前这里用 SINGLE_BLOCK_BASE.filter(...) 强制按默认顺序排，导致拖完存进去的永远是默认顺序。
+  // 必须按 DOM 实际顺序返回：保存顺序、按钮/拖动后的顺序都靠它读出来。
   const map = new Map();
   for(const el of view.querySelectorAll('[data-block]')){
     const k = el.dataset.block;
@@ -10407,21 +11273,84 @@ function singleBlockGroups(){
   }
   return [...map.keys()].map(k=>({ key:k, els:map.get(k) }));
 }
+/** 旧版只存了非置顶块（cmp/daily），迁移：补回置顶在前、其余按默认补到末尾 */
+function singleBlockOrderFromSaved(saved, groups){
+  const byKey = new Map(groups.map(g=>[g.key,g]));
+  let arr = Array.isArray(saved) ? saved.filter(k=>byKey.has(k)) : [];
+  const legacy = arr.length && !arr.includes('cards') && !arr.includes('carrier');
+  if(legacy) arr = ['cards', 'carrier'].concat(arr);
+  for(const k of SINGLE_BLOCK_BASE) if(byKey.has(k) && !arr.includes(k)) arr.push(k);
+  for(const k of byKey.keys()) if(!arr.includes(k)) arr.push(k);
+  return arr;
+}
 function applySingleBlockOrder(order){
   const view = $('#viewSingle'); if(!view) return;
   const groups = singleBlockGroups();
   const byKey = new Map(groups.map(g=>[g.key,g]));
-  // 没存过 / 存的内容过期（区块被删改）→ 用默认顺序，不动 DOM
-  let seq = (Array.isArray(order) ? order.filter(k=>byKey.has(k)) : []);
-  for(const k of SINGLE_BLOCK_BASE) if(!seq.includes(k)) seq.push(k);
+  const seq = singleBlockOrderFromSaved(order, groups);
   // 只在顺序真的变了才动 DOM，避免无谓重排打断表格滚动位置
   const cur = groups.map(g=>g.key).join('|');
   if(cur === seq.join('|')) return;
   for(const k of seq){
     const g = byKey.get(k);
+    if(!g) continue;
     for(const el of g.els) view.appendChild(el);   // append 到末尾即按 seq 排好
   }
 }
+const BLOCK_ORDER_LABEL = {
+  cards: '指标卡片', carrier: '载体成交（按天）', cmp: '三口径对比', daily: '每日明细',
+  'comp-terminal': '终端构成', 'comp-category': '品类构成', 'comp-product': '商品构成',
+  'comp-priceBand': '价格带构成', 'comp-crowd': '人群构成',
+};
+function moveSingleBlock(key, dir){
+  const view = $('#viewSingle'); if(!view) return;
+  const groups = singleBlockGroups();
+  const keys = groups.map(g=>g.key);
+  const i = keys.indexOf(key); if(i < 0) return;
+  const j = dir === 'up' ? i - 1 : i + 1;
+  if(j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  const byKey = new Map(groups.map(g=>[g.key,g]));
+  for(const k of keys){ const g = byKey.get(k); if(g) for(const el of g.els) view.appendChild(el); }
+  LS.set('singleBlocks', keys);
+  renderBlockOrderList();
+}
+function renderBlockOrderList(){
+  const list = $('#blockOrderList'); if(!list) return;
+  const keys = singleBlockGroups().map(g => g.key);
+  list.innerHTML = keys.map((k, i) => `<div class="boRow">
+      <span class="boIdx">${i + 1}</span>
+      <span class="boName">${escHtml(BLOCK_ORDER_LABEL[k] || k)}</span>
+      ${k.startsWith('comp-') ? '<span class="boTag">构成卡片</span>' : ''}
+      <span class="boBtns">
+        <button type="button" class="boMoveBtn" data-key="${escHtml(k)}" data-dir="up" title="上移"${i === 0 ? ' disabled' : ''}>↑</button>
+        <button type="button" class="boMoveBtn" data-key="${escHtml(k)}" data-dir="down" title="下移"${i === keys.length - 1 ? ' disabled' : ''}>↓</button>
+      </span>
+    </div>`).join('');
+}
+function openBlockOrderModal(){
+  renderBlockOrderList();
+  const m = $('#maskBlockOrder'); if(m) m.classList.add('show');
+}
+(function bindBlockOrderModal(){
+  const mask = $('#maskBlockOrder'); if(!mask) return;
+  const btn = $('#btnBlockOrder');
+  if(btn) btn.onclick = openBlockOrderModal;
+  mask.onclick = (e) => {
+    if(e.target === mask || (e.target.dataset && e.target.dataset.close)){ mask.classList.remove('show'); return; }
+    const mb = e.target.closest('.boMoveBtn');
+    if(mb && !mb.disabled) moveSingleBlock(mb.dataset.key, mb.dataset.dir);
+  };
+  const reset = $('#blockOrderReset');
+  if(reset) reset.onclick = () => {
+    const keys = SINGLE_BLOCK_BASE.slice();
+    LS.set('singleBlocks', keys);
+    applySingleBlockOrder(keys);
+    renderBlockOrderList();
+    toast('已恢复默认卡片顺序');
+  };
+})();
+
 function initSingleBlockSort(){
   const view = $('#viewSingle'); if(!view) return;
   applySingleBlockOrder(LS.get('singleBlocks', null));
@@ -10433,22 +11362,38 @@ function initSingleBlockSort(){
   for(const g of groups){
     const h = handleOf(g);
     if(!h) continue;
-    // 手柄提示：标题栏左侧加 ⋮⋮，只有 hover 时才明显，平时不抢眼
-    h.classList.add('blockHandle');
-    const grip = document.createElement('span');
-    grip.className = 'grip';
-    grip.textContent = '⋮⋮';
-    grip.title = '按住拖动，调整这一块的上下位置';
-    h.insertBefore(grip, h.firstChild);
-    // 只在按住「⋮⋮ 手柄」时才开启 draggable。
-    // 以前监听整个 h（卡片区是 .cardsBar + #cards，面板是 .panel-h）：
-    // 用户在卡片数字上按住鼠标想选中数字（复制用），也会把整组设成 draggable，
-    // 浏览器进入拖拽模式 → 文字选不中、松手还弹「已记住区块顺序」。
-    // 现在 mousedown 必须发生在 grip 上（或 grip 的父级标题文字区也不行，必须手柄本身）。
+    // 顺序调整统一收进顶部「卡片顺序」弹窗；卡片标题上只保留 hover 才出现的 ⋮⋮ 拖拽手柄（不再堆 ↑↓ 按钮）
+    if(!h.querySelector('.grip')){
+      const grip = document.createElement('span');
+      grip.className = 'grip';
+      grip.textContent = '⋮⋮';
+      grip.title = '按住拖动，调整这一块的上下位置';
+      h.classList.add('blockHandle');
+      h.insertBefore(grip, h.firstChild);
+    }
+    const grip = h.querySelector('.grip'); if(!grip) continue;
     let dragged = false;   // 真正发生过拖动才记顺序、弹提示（只点手柄不算）
-    grip.addEventListener('mousedown', () => {
+    const clearDragState = () => {
+      dragKey = null;
+      document.body.classList.remove('blockDragActive');
+      try{ const sel = window.getSelection && window.getSelection(); if(sel && sel.removeAllRanges) sel.removeAllRanges(); }catch(err){}
+      for(const x of groups) for(const e2 of x.els){ e2.removeAttribute('draggable'); }
+    };
+    grip.addEventListener('mousedown', (e) => {
+      e.preventDefault();   // 阻止从手柄开始拖选文字（标题变蓝选区）
       dragged = false;
+      document.body.classList.add('blockDragActive');
+      try{ const sel = window.getSelection && window.getSelection(); if(sel && sel.removeAllRanges) sel.removeAllRanges(); }catch(err){}
       for(const el of g.els) el.setAttribute('draggable','true');
+      // 只按下没拖就松手（或拖拽被系统取消）时不会有 dragend，这里兜底恢复
+      window.addEventListener('mouseup', () => {
+        setTimeout(() => {
+          if(!document.body.classList.contains('blockDragging')) {
+            document.body.classList.remove('blockDragActive');
+            for(const x of groups) for(const e2 of x.els) if(!e2.classList.contains('blockDragging')) e2.removeAttribute('draggable');
+          }
+        }, 60);
+      }, { once: true });
     });
     for(const el of g.els){
       el.addEventListener('dragstart', (e)=>{
@@ -10459,12 +11404,12 @@ function initSingleBlockSort(){
         try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', g.key); }catch(err){}
       });
       el.addEventListener('dragend', ()=>{
-        dragKey = null;
-        for(const x of groups) for(const e2 of x.els){ e2.removeAttribute('draggable'); e2.classList.remove('blockDragging','blockDropBefore','blockDropAfter'); }
+        clearDragState();
+        for(const x of groups) for(const e2 of x.els){ e2.classList.remove('blockDragging','blockDropBefore','blockDropAfter'); }
         if(!dragged) return;   // 只按了手柄没拖 → 什么都不做，不弹提示
         const order = singleBlockGroups().map(x=>x.key);
         LS.set('singleBlocks', order);
-        toast('已记住这一页的区块顺序');
+        toast('已记住这一页的卡片顺序');
       });
       el.addEventListener('dragover', (e)=>{
         if(!dragKey || dragKey === g.key) return;
@@ -11936,7 +12881,7 @@ function arShow(v, col){
 // 不可跨天/跨店直接相加的列：比率、效率、费比、均值、单价
 const AR_NO_SUM = /率|占比|费比|效率|单价|客单|转化|平均|均值|ROI/;
 function arTableHtml(cols, rows, total, fmtCol, boldCol){
-  const th = 'padding:7px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:#f7f8fa;z-index:1;font-weight:600';
+  const th = 'padding:7px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:#f7f8fa;z-index:3;font-weight:600';
   const td = 'padding:6px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis';
   const line = (r, strong) => '<tr' + (strong ? ' style="font-weight:700;background:#f7f8fa"' : '') + '>'
     + cols.map(c => {
@@ -12341,7 +13286,7 @@ function renderArFilter(d){
 function renderArGrid(d){
   const cols = d.cols || [];
   if(!d.rows.length){ $('#arTableWrap').innerHTML = '<div style="padding:22px;color:var(--text-3);font-size:13px">没有符合条件的行</div>'; return; }
-  const th = 'padding:7px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:#f7f8fa;z-index:1;font-weight:600';
+  const th = 'padding:7px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:#f7f8fa;z-index:3;font-weight:600';
   const td = 'padding:6px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis';
   let h = '<table style="border-collapse:collapse;font-size:12px;min-width:100%"><thead><tr>'
     + cols.map(c => `<th style="${th}">${escHtml(c)}</th>`).join('') + '</tr></thead><tbody>';
@@ -12414,9 +13359,29 @@ $('#extraShopBar').classList.add('hidden');
 (function(){
   syncDaySortUI();
 })();
-loadState().catch(e=>{
-  $('#statusBar').innerHTML = `<span class="pill warn"><span class="d"></span>连接失败</span><span>${e.message}</span>`;
-});
+// 启动时把上次保存的界面偏好同步到控件上（口径 / 商品直播范围与载体 / 自定义日期文字）
+(function restorePrefUI(){
+  const sc = $('#scopeSeg');
+  if (sc) sc.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.scope === state.scope));
+  const er = $('#extraRangeSeg');
+  if (er) er.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.r === state.extraRange));
+  const ec = $('#carrierSeg');
+  if (ec) ec.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === state.extraCarrier));
+  const ed = $('#extraDateTxt');
+  if (ed && state.extraDStart && state.extraDEnd) ed.textContent = state.extraDStart === state.extraDEnd ? state.extraDStart : (state.extraDStart + ' 至 ' + state.extraDEnd);
+  const sd = $('#sumDateTxt');
+  if (sd && state.sumStart && state.sumEnd) sd.textContent = state.sumStart + ' 至 ' + state.sumEnd;
+})();
+// 启动时恢复上次停留的页签（点一下页签按钮走同一套切换逻辑→自动加载该页）
+(function bootRestoreView(){
+  const ALLOWED = ['summary', 'product', 'live', 'refund', 'single', 'competitor', 'feigua', 'archive', 'net'];
+  const saved = LS.get('view', 'summary');
+  const btn = (ALLOWED.includes(saved) && saved !== 'summary') ? document.querySelector(`#mainTabs button[data-v="${saved}"]`) : null;
+  if (btn) { btn.click(); return; }
+  loadState().catch(e=>{
+    $('#statusBar').innerHTML = `<span class="pill warn"><span class="d"></span>连接失败</span><span>${e.message}</span>`;
+  });
+})();
 // ===== 首次使用引导：扫码登录 → 识别店铺 → 勾选要显示的店铺 =====
 (function initOnboarding(){
   const $ = (id)=>document.getElementById(id);

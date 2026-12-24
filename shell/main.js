@@ -188,11 +188,14 @@ if ($p) {
 `;
   try {
     const b64 = Buffer.from(ps, 'utf16le').toString('base64');
-    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', b64],
-      { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-    let out = '';
+    // 用绝对路径调 PowerShell：从资源管理器/PyInstaller 启动器拉起时，PATH 偶发不完整会 ENOENT 或直接返回 5
+    const psExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const child = spawn(fs.existsSync(psExe) ? psExe : 'powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', b64],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', err = '';
     child.stdout.on('data', d => { out += String(d); });
-    child.on('close', code => log('open file activate -> ' + out.trim() + ' code=' + code));
+    child.stderr.on('data', d => { err += String(d); });
+    child.on('close', code => log('open file activate -> ' + out.trim() + ' code=' + code + (code !== 0 && err.trim() ? ' err=' + err.trim().slice(0, 200) : '')));
     child.on('error', err => log('open file activate error: ' + err.message));
   } catch (e) { log('open file activate spawn failed: ' + e.message); }
 }

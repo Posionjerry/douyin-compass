@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
-  "notes": "1. 新增「NET」页签：导入 AS Daily Report（EC 表 6 家抖音店 _Total NET 与每日 Gross÷1.13），按报表月份分别保存（同月覆盖、跨月保留）\n2. NET 支持拖拽/多选批量导入，数据无变动自动跳过不覆盖；支持店铺勾选与排序、日期区间/快捷（昨日/近7天/近30天/日/周/本月▾月份多选）\n3. NET 无数据日期：日历灰显不可选，表格/提示条/导出 Excel 标注「无数据」；支持导出「每日 NET + 月汇总」两张表\n4. NET 接入数据备份：类型统计、按月筛选、导出/导入同月覆盖跨月保留；备份导入与 NET 导入一致，无变动文件跳过不覆盖\n5. 登录状态：识别「请选择您的身份」登录页为登录失效并提示重新登录；修复「需验证」误报与重新检查不生效；自动检查不误改已登录会话\n6. 载体成交导出增加「占比」列；日期选择器无数据日期统一灰显；NET 摘要卡片文案精简",
-  "commit": "660b80bd7b198ea530c53ff201b1652d6de535f6",
+  "version": "1.3.0",
+  "notes": "1. 新增「罗盘构成」：终端/品类/商品/价格带/人群 5 张独立卡片（各自筛选、指标配置、导出 Excel），罗盘风格展示（图标、主数值+环比涨跌、成交金额迷你趋势线、点击表头排序、ⓘ口径说明）；修复终端「整体」人数跨终端去重口径，数据逐项核对与罗盘一致\n2. 单店明细卡片顺序：顶部新增「卡片顺序」按钮，弹窗内 ↑↓ 调整全部 9 张卡片顺序（含 5 个构成卡片），支持恢复默认；默认指标卡片、载体成交置顶，拖拽保留\n3. 直播复盘新增「直播趋势」折线图：观看次数/成交人数/GMV/直播时长/单小时观看/单小时GMV 切换，按天取整体行、多店相加，鼠标悬浮显示当天各指标具体数额\n4. 偏好设置持久化：关掉重开记住上次页签、单店口径、构成筛选与排序、汇总/商品直播日期区间与售卖类型、卡片顺序、指标配置等\n5. 表格表头吸顶层级修复（向下滚动时首列表头不再被正文日期遮挡）；拖动卡片不再误选文字\n6. 适配 2027-01-01 商品卡新口径：2026 及以前沿用旧口径展示，2027 起「其他」并入商品卡",
+  "commit": "18c1fff596a14c28de05b22948cfc8cbbd6296c9",
   "files": [
     "server.js",
     "package.json",
@@ -14,6 +14,7 @@
     "lib/carrier.js",
     "lib/carrierExport.js",
     "lib/competitor.js",
+    "lib/composition.js",
     "lib/dataBackup.js",
     "lib/datePicker.js",
     "lib/excel.js",
@@ -50,8 +51,8 @@
     "shell/preload.js"
   ],
   "bases": [
-    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@660b80bd7b198ea530c53ff201b1652d6de535f6",
-    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/660b80bd7b198ea530c53ff201b1652d6de535f6"
+    "https://cdn.jsdelivr.net/gh/Posionjerry/douyin-compass@18c1fff596a14c28de05b22948cfc8cbbd6296c9",
+    "https://raw.githubusercontent.com/Posionjerry/douyin-compass/18c1fff596a14c28de05b22948cfc8cbbd6296c9"
   ],
-  "builtAt": "2026-12-23"
+  "builtAt": "2026-12-24"
 }
